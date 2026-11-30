@@ -26,16 +26,11 @@ from ros_buildfarm.argument import add_argument_run_abichecker
 from ros_buildfarm.common import conda_platform_mapping
 from ros_buildfarm.common import get_devel_generic_build_dependencies
 from ros_buildfarm.common import get_packages_in_workspaces
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    _get_build_and_recursive_run_dependencies
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    _get_run_and_test_dependencies
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    get_dependencies
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    initialize_resolver
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    resolve_names
+from ros_buildfarm.dependencies import get_build_and_recursive_run_dependencies
+from ros_buildfarm.dependencies import get_dependencies
+from ros_buildfarm.dependencies import get_run_and_test_dependencies
+from ros_buildfarm.dependencies import initialize_resolver
+from ros_buildfarm.dependencies import resolve_names
 from ros_buildfarm.templates import expand_template
 
 
@@ -101,7 +96,7 @@ def main(argv=sys.argv[1:]):
         args.rosdistro_name, args.os_name, args.os_code_name)
 
     build_depends = get_dependencies(
-        pkgs.values(), 'build', _get_build_and_recursive_run_dependencies)
+        pkgs.values(), 'build', get_build_and_recursive_run_dependencies)
     dependencies = {
         name: '*' for name in
         get_devel_generic_build_dependencies('conda', args.build_tool)}
@@ -115,7 +110,7 @@ def main(argv=sys.argv[1:]):
         dependencies.setdefault(name, '*')
 
     run_and_test_depends = get_dependencies(
-        pkgs.values(), 'run and test', _get_run_and_test_dependencies)
+        pkgs.values(), 'run and test', get_run_and_test_dependencies)
     test_dependencies = {
         name: '*' for name in resolve_names(run_and_test_depends, **context)
         if name not in dependencies}
