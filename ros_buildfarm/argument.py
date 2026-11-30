@@ -160,6 +160,14 @@ def add_argument_dockerfile_dir(parser):
         help="The directory where the 'Dockerfile' will be generated")
 
 
+def add_argument_pixi_dir(parser, required=False):
+    parser.add_argument(
+        '--pixi-dir',
+        required=required,
+        help='The directory containing the solved Pixi environment '
+             '(pixi.toml and pixi.lock)')
+
+
 def add_argument_debian_repository_urls(parser, nargs='+'):
     parser.add_argument(
         'debian_repository_urls',

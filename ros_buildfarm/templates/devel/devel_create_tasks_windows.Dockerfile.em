@@ -33,6 +33,7 @@ cmds = [
     ' '.join(['pixi', 'run', 'rosdep', 'update'] + rosdep_update_options),
 ]
 workspace_root = 'C:\\ws'
+pixi_dir = 'C:\\devel_pixi'
 if prerelease_overlay:
     workspace_root += ' C:\\ws2'
 common_args = \
@@ -48,6 +49,7 @@ if run_abichecker:
     common_args += ' --run-abichecker'
 if require_gpu_support:
     common_args += ' --require-gpu-support'
+common_args += ' --pixi-dir ' + pixi_dir
 cmds.append(
     'pixi run python -u' +
     ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_pixi_files.py' +

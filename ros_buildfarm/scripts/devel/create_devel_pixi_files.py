@@ -19,6 +19,7 @@ import sys
 
 from ros_buildfarm.argument import add_argument_build_tool
 from ros_buildfarm.argument import add_argument_env_vars
+from ros_buildfarm.argument import add_argument_pixi_dir
 from ros_buildfarm.argument import add_argument_require_gpu_support
 from ros_buildfarm.argument import add_argument_ros_version
 from ros_buildfarm.argument import add_argument_run_abichecker
@@ -33,8 +34,6 @@ from ros_buildfarm.scripts.devel.create_devel_task_generator import \
     get_dependencies
 from ros_buildfarm.scripts.devel.create_devel_task_generator import \
     initialize_resolver
-from ros_buildfarm.scripts.devel.create_devel_task_generator import \
-    PIXI_DIR
 from ros_buildfarm.scripts.devel.create_devel_task_generator import \
     resolve_names
 from ros_buildfarm.templates import expand_template
@@ -70,6 +69,7 @@ def main(argv=sys.argv[1:]):
     add_argument_env_vars(parser)
     add_argument_run_abichecker(parser)
     add_argument_require_gpu_support(parser)
+    add_argument_pixi_dir(parser, required=True)
     args = parser.parse_args(argv)
 
     if args.build_tool != 'colcon':
@@ -126,8 +126,8 @@ def main(argv=sys.argv[1:]):
         'test_dependencies': test_dependencies,
     }
     content = expand_template('snippet/pixi.toml.em', data)
-    os.makedirs(PIXI_DIR, exist_ok=True)
-    pixi_toml = os.path.join(PIXI_DIR, 'pixi.toml')
+    os.makedirs(args.pixi_dir, exist_ok=True)
+    pixi_toml = os.path.join(args.pixi_dir, 'pixi.toml')
     print("Generating '%s':" % pixi_toml)
     for line in content.splitlines():
         print(' ', line)

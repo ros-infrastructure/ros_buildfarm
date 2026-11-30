@@ -25,6 +25,7 @@ from ros_buildfarm.argument import \
 from ros_buildfarm.argument import add_argument_distribution_repository_urls
 from ros_buildfarm.argument import add_argument_dockerfile_dir
 from ros_buildfarm.argument import add_argument_env_vars
+from ros_buildfarm.argument import add_argument_pixi_dir
 from ros_buildfarm.argument import add_argument_require_gpu_support
 from ros_buildfarm.argument import add_argument_ros_version
 from ros_buildfarm.argument import add_argument_run_abichecker
@@ -39,10 +40,6 @@ from ros_buildfarm.templates import create_dockerfile
 from rosdep2 import create_default_installer_context
 from rosdep2.catkin_support import get_catkin_view
 from rosdep2.catkin_support import resolve_for_os
-
-# Written by create_devel_pixi_files.py inside the generator container
-# TODO: decide whether this should be an argument instead
-PIXI_DIR = 'C:\\devel_pixi'
 
 
 def main(argv=sys.argv[1:]):
@@ -77,6 +74,7 @@ def main(argv=sys.argv[1:]):
     add_argument_dockerfile_dir(parser)
     add_argument_run_abichecker(parser)
     add_argument_require_gpu_support(parser)
+    add_argument_pixi_dir(parser)
     a1 = add_argument_build_tool_args(parser)
     a2 = add_argument_build_tool_test_args(parser)
     parser.add_argument(
@@ -120,16 +118,18 @@ def main(argv=sys.argv[1:]):
 
 
 def _copy_pixi_files(args):
+    if args.pixi_dir is None:
+        raise RuntimeError('Conda targets require --pixi-dir')
     filenames = ('pixi.toml', 'pixi.lock')
     for filename in filenames:
-        path = os.path.join(PIXI_DIR, filename)
+        path = os.path.join(args.pixi_dir, filename)
         if not os.path.isfile(path):
             raise RuntimeError(
                 "Missing '%s', run create_devel_pixi_files.py first" % path)
     for filename in filenames:
         print("Copying '%s' to '%s'" % (filename, args.dockerfile_dir))
         shutil.copy(
-            os.path.join(PIXI_DIR, filename),
+            os.path.join(args.pixi_dir, filename),
             os.path.join(args.dockerfile_dir, filename))
 
 
