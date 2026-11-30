@@ -36,6 +36,11 @@ def get_os_template_suffix(os_name):
     return '_windows' if os_name == 'windows' else ''
 
 
+conda_platform_mapping = {
+    ('windows', 'amd64'): 'win-64',
+}
+
+
 def get_devel_generic_build_dependencies(package_format, build_tool):
     if package_format == 'conda':
         names = ['c-compiler', 'cxx-compiler', 'python']

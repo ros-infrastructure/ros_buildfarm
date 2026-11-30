@@ -14,6 +14,7 @@
 
 import argparse
 import os
+import shutil
 import sys
 
 from ros_buildfarm.argument import add_argument_build_tool
@@ -38,6 +39,10 @@ from ros_buildfarm.templates import create_dockerfile
 from rosdep2 import create_default_installer_context
 from rosdep2.catkin_support import get_catkin_view
 from rosdep2.catkin_support import resolve_for_os
+
+# Written by create_devel_pixi_files.py inside the generator container
+# TODO: decide whether this should be an argument instead
+PIXI_DIR = 'C:\\devel_pixi'
 
 
 def main(argv=sys.argv[1:]):
@@ -104,13 +109,28 @@ def main(argv=sys.argv[1:]):
         print('Package maintainer emails: %s' %
               ' '.join(sorted(maintainer_emails)))
 
-    context = initialize_resolver(
-        args.rosdistro_name, args.os_name, args.os_code_name)
-
     if package_format_mapping[args.os_name] == 'conda':
+        _copy_pixi_files(args)
         raise NotImplementedError(
             'Devel tasks for conda targets are not implemented yet')
+
+    context = initialize_resolver(
+        args.rosdistro_name, args.os_name, args.os_code_name)
     _create_apt_dockerfile(args, pkgs, pkg_names, context)
+
+
+def _copy_pixi_files(args):
+    filenames = ('pixi.toml', 'pixi.lock')
+    for filename in filenames:
+        path = os.path.join(PIXI_DIR, filename)
+        if not os.path.isfile(path):
+            raise RuntimeError(
+                "Missing '%s', run create_devel_pixi_files.py first" % path)
+    for filename in filenames:
+        print("Copying '%s' to '%s'" % (filename, args.dockerfile_dir))
+        shutil.copy(
+            os.path.join(PIXI_DIR, filename),
+            os.path.join(args.dockerfile_dir, filename))
 
 
 def _create_apt_dockerfile(args, pkgs, pkg_names, context):

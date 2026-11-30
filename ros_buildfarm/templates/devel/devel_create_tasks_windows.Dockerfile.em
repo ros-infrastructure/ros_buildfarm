@@ -35,22 +35,28 @@ cmds = [
 workspace_root = 'C:\\ws'
 if prerelease_overlay:
     workspace_root += ' C:\\ws2'
-cmd = \
-    'pixi run python -u' + \
-    ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_task_generator.py' + \
+common_args = \
     ' --rosdistro-name ' + rosdistro_name + \
     ' --workspace-root ' + workspace_root + \
     ' --os-name ' + os_name + \
     ' --os-code-name ' + os_code_name + \
     ' --arch ' + arch + \
-    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls) + \
     ' --build-tool ' + build_tool + \
     ' --ros-version ' + str(ros_version) + \
     ' --env-vars ' + ' '.join(['%s=%s' % key_value for key_value in env_vars.items()])
 if run_abichecker:
-    cmd += ' --run-abichecker'
+    common_args += ' --run-abichecker'
 if require_gpu_support:
-    cmd += ' --require-gpu-support'
+    common_args += ' --require-gpu-support'
+cmds.append(
+    'pixi run python -u' +
+    ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_pixi_files.py' +
+    common_args)
+cmd = \
+    'pixi run python -u' + \
+    ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_task_generator.py' + \
+    common_args + \
+    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls)
 cmds += [
     cmd +
     ' --dockerfile-dir C:\\docker_build_and_install' +
