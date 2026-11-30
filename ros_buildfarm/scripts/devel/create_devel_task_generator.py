@@ -16,7 +16,6 @@ import argparse
 import os
 import sys
 
-from apt import Cache
 from ros_buildfarm.argument import add_argument_build_tool
 from ros_buildfarm.argument import add_argument_build_tool_args
 from ros_buildfarm.argument import add_argument_build_tool_test_args
@@ -33,6 +32,7 @@ from ros_buildfarm.common import get_binary_package_versions
 from ros_buildfarm.common import get_distribution_repository_keys
 from ros_buildfarm.common import get_packages_in_workspaces
 from ros_buildfarm.common import get_user_id
+from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.templates import create_dockerfile
 from rosdep2 import create_default_installer_context
 from rosdep2.catkin_support import get_catkin_view
@@ -105,6 +105,15 @@ def main(argv=sys.argv[1:]):
 
     context = initialize_resolver(
         args.rosdistro_name, args.os_name, args.os_code_name)
+
+    if package_format_mapping[args.os_name] == 'conda':
+        raise NotImplementedError(
+            'Devel tasks for conda targets are not implemented yet')
+    _create_apt_dockerfile(args, pkgs, pkg_names, context)
+
+
+def _create_apt_dockerfile(args, pkgs, pkg_names, context):
+    from apt import Cache
 
     apt_cache = Cache()
 
