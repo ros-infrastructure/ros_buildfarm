@@ -36,6 +36,30 @@ def get_os_template_suffix(os_name):
     return '_windows' if os_name == 'windows' else ''
 
 
+def get_devel_generic_build_dependencies(package_format, build_tool):
+    if package_format == 'conda':
+        names = ['c-compiler', 'cxx-compiler', 'python']
+        colcon_names = [
+            'colcon-metadata',
+            'colcon-output',
+            'colcon-parallel-executor',
+            'colcon-ros',
+            'colcon-test-result',
+        ]
+    else:
+        names = ['build-essential', 'python3']
+        colcon_names = [
+            'python3-colcon-metadata',
+            'python3-colcon-output',
+            'python3-colcon-parallel-executor',
+            'python3-colcon-ros',
+            'python3-colcon-test-result',
+        ]
+    if build_tool == 'colcon':
+        names += colcon_names
+    return names
+
+
 class JobValidationError(Exception):
     """
     Indicates that the validation of a build job failed.
