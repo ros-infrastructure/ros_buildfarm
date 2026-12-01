@@ -8,6 +8,7 @@
 
 @(TEMPLATE('snippet/install_msvc_build_tools_windows.Dockerfile.em'))@
 
+@# the MSVC Build Tools also install the Visual C++ runtime that Pixi needs
 @(TEMPLATE('snippet/install_pixi_windows.Dockerfile.em'))@
 
 @(TEMPLATE(
