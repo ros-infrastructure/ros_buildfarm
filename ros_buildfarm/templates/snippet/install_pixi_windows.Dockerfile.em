@@ -12,6 +12,3 @@ RUN powershell -NoProfile -Command "irm https://github.com/prefix-dev/pixi/relea
 RUN powershell -NoProfile -Command "if ((Get-FileHash pixi-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash -ne '@(pixi_sha256)') { exit 1 }"
 RUN powershell -NoProfile -Command "Expand-Archive -Path pixi-x86_64-pc-windows-msvc.zip -DestinationPath (Join-Path $Env:USERPROFILE\.pixi 'bin') -Force"
 RUN powershell -NoProfile -Command "$bindir = Join-Path $Env:USERPROFILE\.pixi 'bin' ; $pathkey = (Get-Item -Path 'HKCU:').OpenSubKey('Environment', $true) ; $oldpath = $pathkey.GetValue('PATH', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) ; $pathkey.SetValue('PATH', \"$bindir;$oldpath\", [Microsoft.Win32.RegistryValueKind]::String)"
-
-RUN pixi init --channel conda-forge --platform win-64 C:\pixi_ws
-WORKDIR C:\pixi_ws

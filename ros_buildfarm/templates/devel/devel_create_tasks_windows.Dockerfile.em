@@ -11,6 +11,9 @@ RUN echo "@today_str"
 
 @(TEMPLATE('snippet/install_pixi_windows.Dockerfile.em'))@
 
+RUN pixi init --channel conda-forge --platform win-64 C:\pixi_ws
+WORKDIR C:\pixi_ws
+
 @# TODO: the Python version is per ROS distro (REP 2000), this is Rolling's
 RUN pixi add python=3.14 git empy pyyaml
 @# rosdep needs to be 0.27.0 or newer for the conda installer
