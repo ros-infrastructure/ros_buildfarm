@@ -138,7 +138,7 @@ def main(argv=sys.argv[1:]):
 
     # get build dependencies and map them to binary packages
     build_depends = get_dependencies(
-        pkgs.values(), 'build', _get_build_and_recursive_run_dependencies)
+        pkgs.values(), 'build', get_build_and_recursive_run_dependencies)
     debian_pkg_names_building = resolve_names(build_depends, **context)
     debian_pkg_names_building -= set(debian_pkg_names)
     debian_pkg_names += order_dependencies(debian_pkg_names_building)
@@ -147,7 +147,7 @@ def main(argv=sys.argv[1:]):
 
     # get run and test dependencies and map them to binary packages
     run_and_test_depends = get_dependencies(
-        pkgs.values(), 'run and test', _get_run_and_test_dependencies)
+        pkgs.values(), 'run and test', get_run_and_test_dependencies)
     debian_pkg_names_testing = resolve_names(
         run_and_test_depends, **context)
     # all additional run/test dependencies
@@ -226,7 +226,7 @@ def get_dependencies(pkgs, label, get_dependencies_callback):
     return depend_names
 
 
-def _get_build_and_recursive_run_dependencies(pkg, pkgs):
+def get_build_and_recursive_run_dependencies(pkg, pkgs):
     depends = [
         d for d in pkg.build_depends + pkg.buildtool_depends
         if d.evaluated_condition is not False]
@@ -260,7 +260,7 @@ def _get_build_and_recursive_run_dependencies(pkg, pkgs):
     return depends
 
 
-def _get_run_and_test_dependencies(pkg, pkgs):
+def get_run_and_test_dependencies(pkg, pkgs):
     return [
         d for d in
         pkg.build_export_depends + pkg.buildtool_export_depends +
