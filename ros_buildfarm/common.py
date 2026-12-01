@@ -197,7 +197,8 @@ def get_binary_package_versions(apt_cache, debian_pkg_names):
 def get_generic_build_dependencies(os_name, build_tool=None):
     package_format = package_format_mapping.get(os_name, 'deb')
     if package_format == 'deb':
-        deps = ['build-essential', 'python3']
+        # not used by the Debian and Ubuntu task generators yet
+        deps = ['build-essential', 'python3', 'python3-yaml']
         if build_tool == 'colcon':
             deps += [
                 'python3-colcon-metadata',
@@ -207,7 +208,7 @@ def get_generic_build_dependencies(os_name, build_tool=None):
                 'python3-colcon-test-result',
             ]
     elif package_format == 'conda':
-        deps = ['c-compiler', 'cxx-compiler', 'python']
+        deps = ['c-compiler', 'cxx-compiler', 'python', 'pyyaml']
         if build_tool == 'colcon':
             deps += [
                 'colcon-metadata',
@@ -218,6 +219,21 @@ def get_generic_build_dependencies(os_name, build_tool=None):
             ]
     else:
         assert False, "Unknown package format for OS name '%s'" % os_name
+    return deps
+
+
+def get_generic_test_dependencies(os_name, build_tool=None):
+    package_format = package_format_mapping.get(os_name, 'deb')
+    deps = []
+    if build_tool == 'colcon':
+        if package_format == 'deb':
+            # not used by the Debian and Ubuntu task generators yet
+            deps.append('python3-pytest-rerunfailures')
+        elif package_format == 'conda':
+            deps.append('pytest-rerunfailures')
+        else:
+            assert False, \
+                "Unknown package format for OS name '%s'" % os_name
     return deps
 
 
