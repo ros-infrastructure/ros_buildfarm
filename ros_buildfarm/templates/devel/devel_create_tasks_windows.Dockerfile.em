@@ -9,6 +9,10 @@
 # automatic invalidation once every day
 RUN echo "@today_str"
 
+# Pixi needs the Visual C++ runtime
+RUN powershell -NoProfile -Command "irm https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile vc_redist.x64.exe"
+RUN vc_redist.x64.exe /install /quiet /norestart
+
 @(TEMPLATE('snippet/install_pixi_windows.Dockerfile.em'))@
 
 RUN pixi init --channel conda-forge --platform win-64 C:\pixi_ws
