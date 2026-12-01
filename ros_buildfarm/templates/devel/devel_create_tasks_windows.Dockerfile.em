@@ -60,7 +60,8 @@ cmd = \
     'pixi run python -u' + \
     ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_task_generator.py' + \
     common_args + \
-    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls)
+    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls) + \
+    ' --pixi-dir C:\\devel_pixi'
 cmds += [
     cmd +
     ' --dockerfile-dir C:\\docker_build_and_install' +
