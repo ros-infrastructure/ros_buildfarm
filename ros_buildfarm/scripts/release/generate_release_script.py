@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import argparse
-import os
 import re
 import sys
 
@@ -30,6 +29,7 @@ from ros_buildfarm.common import get_sourcedeb_job_name
 from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.release_job import configure_release_job
 from ros_buildfarm.templates import expand_template
+from ros_buildfarm.templates import get_hook_template_path
 from ros_buildfarm.templates import Hook
 
 
@@ -69,12 +69,12 @@ def main(argv=sys.argv[1:]):
             self.scripts = []
 
         def beforeFile(self, *args, **kwargs):
-            template_path = kwargs['file'].name.replace(os.sep, '/')
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/release/%s/binarypkg_job.xml.em' % package_format):
                 self.scripts.append('--')
 
         def beforeInclude(self, *args, **kwargs):
-            template_path = kwargs['file'].name.replace(os.sep, '/')
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/snippet/builder_shell.xml.em'):
                 script = kwargs['locals']['script']
                 # reuse existing ros_buildfarm folder if it exists
