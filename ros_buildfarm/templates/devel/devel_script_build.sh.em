@@ -13,6 +13,13 @@ echo "Build step @(i + 1)"
 echo "travis_fold:start:devel-build-section@(section_id)"
 @[      end if]@
 @[    end if]@
+@{
+# run Python scripts with the interpreter which generated this script
+if python_executable:
+    if line.startswith('python3 '):
+        line = python_executable + line[len('python3'):]
+    line = line.replace(' python3 ', ' %s ' % python_executable)
+}@
 @line
 @[    if os.environ.get('TRAVIS') == 'true']@
 @[      if line == 'echo "# END SECTION"']@

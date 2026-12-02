@@ -43,6 +43,7 @@ echo ""
 @(TEMPLATE(
     'devel/devel_script_build.sh.em',
     scripts=scripts,
+    python_executable=python_executable,
 ))@
 @[if os.environ.get('TRAVIS') == 'true']@
 echo "travis_fold:end:doc-build-workspace"

@@ -14,7 +14,6 @@
 
 import argparse
 import os
-import re
 import sys
 
 from ros_buildfarm.argument import add_argument_arch
@@ -38,6 +37,7 @@ from ros_buildfarm.config import get_ci_build_files
 from ros_buildfarm.config import get_global_ci_build_files
 from ros_buildfarm.config import get_index as get_config_index
 from ros_buildfarm.templates import expand_template
+from ros_buildfarm.templates import get_hook_template_path
 from ros_buildfarm.templates import Hook
 
 
@@ -95,7 +95,7 @@ def main(argv=sys.argv[1:]):
                 self.parameters['build_tool_test_args'] = ' '.join(args.build_tool_test_args)
 
         def beforeInclude(self, *_, **kwargs):
-            template_path = kwargs['file'].name
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/snippet/scm.xml.em'):
                 self.scms.append(
                     (kwargs['locals']['repo_spec'], kwargs['locals']['path']))
@@ -161,9 +161,9 @@ def main(argv=sys.argv[1:]):
             'scms': hook.scms,
             'scripts': hook.scripts,
             'build_tool': args.build_tool or build_file.build_tool,
-            'parameters': hook.parameters},
+            'parameters': hook.parameters,
+            'python_executable': sys.executable},
         ignore_bangpath=True)
-    value = re.sub(r'(^| )python3 ', r'\1' + sys.executable + ' ', value, flags=re.M)
     print(value)
 
 
