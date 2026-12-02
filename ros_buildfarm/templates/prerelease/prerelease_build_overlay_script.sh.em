@@ -12,6 +12,7 @@ fi
 @(TEMPLATE(
     'devel/devel_script_build.sh.em',
     scripts=overlay_scripts,
+    python_executable=None,
 ))@
 
 if [ -d "$WORKSPACE/ws_overlay/test_results" ]; then

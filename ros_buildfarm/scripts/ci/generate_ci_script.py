@@ -14,7 +14,6 @@
 
 import argparse
 import os
-import re
 import sys
 
 from ros_buildfarm.argument import add_argument_arch
@@ -162,10 +161,9 @@ def main(argv=sys.argv[1:]):
             'scms': hook.scms,
             'scripts': hook.scripts,
             'build_tool': args.build_tool or build_file.build_tool,
-            'parameters': hook.parameters},
+            'parameters': hook.parameters,
+            'python_executable': sys.executable},
         ignore_bangpath=True)
-    value = re.sub(
-        r'(^| )python3 ', lambda m: m.group(1) + sys.executable + ' ', value, flags=re.M)
     print(value)
 
 

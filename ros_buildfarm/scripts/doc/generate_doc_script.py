@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import argparse
-import re
 import sys
 
 from ros_buildfarm.argument import add_argument_arch
@@ -126,10 +125,9 @@ def main(argv=sys.argv[1:]):
             'doc_job_name': doc_job_name,
             'scms': hook.scms,
             'scripts': scripts,
-            'doc_path': doc_path},
+            'doc_path': doc_path,
+            'python_executable': sys.executable},
         ignore_bangpath=True)
-    value = re.sub(
-        r'(^| )python3 ', lambda m: m.group(1) + sys.executable + ' ', value, flags=re.M)
     print(value)
 
 
