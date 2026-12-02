@@ -31,6 +31,10 @@ package_format_mapping = {
     'windows': 'conda',
 }
 
+conda_platform_mapping = {
+    ('windows', 'amd64'): 'win-64',
+}
+
 
 def get_os_template_suffix(os_name):
     return '_windows' if os_name == 'windows' else ''
@@ -188,6 +192,33 @@ def get_binary_package_versions(apt_cache, debian_pkg_names):
             pkg = apt_cache[prov[0]]
         versions[debian_pkg_name] = max(pkg.versions).version
     return versions
+
+
+def get_generic_build_dependencies(os_name, build_tool=None):
+    package_format = package_format_mapping.get(os_name, 'deb')
+    if package_format == 'deb':
+        deps = ['build-essential', 'python3']
+        if build_tool == 'colcon':
+            deps += [
+                'python3-colcon-metadata',
+                'python3-colcon-output',
+                'python3-colcon-parallel-executor',
+                'python3-colcon-ros',
+                'python3-colcon-test-result',
+            ]
+    elif package_format == 'conda':
+        deps = ['c-compiler', 'cxx-compiler', 'python']
+        if build_tool == 'colcon':
+            deps += [
+                'colcon-metadata',
+                'colcon-output',
+                'colcon-parallel-executor',
+                'colcon-ros',
+                'colcon-test-result',
+            ]
+    else:
+        assert False, "Unknown package format for OS name '%s'" % os_name
+    return deps
 
 
 def get_ci_job_name(rosdistro_name, os_name, os_code_name, arch, job_type):
