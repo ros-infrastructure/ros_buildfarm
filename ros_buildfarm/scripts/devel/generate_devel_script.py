@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import argparse
-import os
 import re
 import sys
 
@@ -36,6 +35,7 @@ from ros_buildfarm.config import get_index as get_config_index
 from ros_buildfarm.config import get_source_build_files
 from ros_buildfarm.devel_job import configure_devel_job
 from ros_buildfarm.templates import expand_template
+from ros_buildfarm.templates import get_hook_template_path
 from ros_buildfarm.templates import Hook
 
 
@@ -72,7 +72,7 @@ def main(argv=sys.argv[1:]):
             self.scripts = []
 
         def beforeInclude(self, *_, **kwargs):
-            template_path = kwargs['file'].name.replace(os.sep, '/')
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/snippet/scm.xml.em'):
                 self.scms.append(
                     (kwargs['locals']['repo_spec'], kwargs['locals']['path']))
