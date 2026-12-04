@@ -243,7 +243,30 @@ def _get_ci_job_config(
         repos_files, repository_names, package_names, package_dependencies,
         underlay_source_jobs, underlay_source_paths, trigger_timer,
         trigger_jobs, is_disabled=False):
-    template_name = 'ci/ci_job.xml.em'
+    is_pipeline = build_file.job_type == 'pipeline'
+    if is_pipeline:
+        unsupported = []
+        if underlay_source_jobs:
+            unsupported.append('underlay_from_ci_jobs')
+        if build_file.shared_ccache:
+            unsupported.append('shared_ccache')
+        if build_file.upload_directory:
+            unsupported.append('upload_directory')
+        if build_file.archive_files:
+            unsupported.append('archive_files')
+        if build_file.benchmark_patterns:
+            unsupported.append('benchmark_patterns')
+        if build_file.show_images:
+            unsupported.append('show_images')
+        if build_file.show_plots:
+            unsupported.append('show_plots')
+        if unsupported:
+            raise JobValidationError(
+                'CI pipeline job template does not yet support: ' +
+                ', '.join(unsupported))
+        template_name = 'ci/ci_pipeline_job.xml.em'
+    else:
+        template_name = 'ci/ci_job.xml.em'
 
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(build_file=build_file)
@@ -265,6 +288,8 @@ def _get_ci_job_config(
     for index in range(len(underlay_source_jobs)):
         assert '$UNDERLAY%d_JOB_SPACE' % (index + 1) in underlay_source_paths
 
+    pytest_junit_compliant = os_name == 'ubuntu' and os_code_name != 'bionic'
+
     job_data = {
         'job_priority': build_file.jenkins_job_priority,
         'job_weight': build_file.jenkins_job_weight,
@@ -278,6 +303,8 @@ def _get_ci_job_config(
         'ros_buildfarm_repository': get_repository(),
 
         'script_generating_key_files': script_generating_key_files,
+        'repository_urls': build_file.repository_urls,
+        'repository_keys': build_file.repository_keys,
 
         'rosdistro_name': rosdistro_name,
         'os_name': os_name,
@@ -319,8 +346,9 @@ def _get_ci_job_config(
 
         # only Ubuntu Focal has a new enough pytest version which generates
         # JUnit compliant result files
+        'pytest_junit_compliant': pytest_junit_compliant,
         'xunit_publisher_types': get_xunit_publisher_types_and_patterns(
-            ros_version, os_name == 'ubuntu' and os_code_name != 'bionic'),
+            ros_version, pytest_junit_compliant),
 
         'benchmark_patterns': build_file.benchmark_patterns,
         'benchmark_schema': build_file.benchmark_schema,
@@ -328,6 +356,8 @@ def _get_ci_job_config(
         'shared_ccache': build_file.shared_ccache,
 
         'upload_directory': build_file.upload_directory,
+
+        'pipeline_shared_library': build_file.pipeline_shared_library,
     }
     job_config = expand_template(template_name, job_data)
     return job_config

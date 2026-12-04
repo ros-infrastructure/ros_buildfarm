@@ -157,6 +157,17 @@ class CIBuildFile(BuildFile):
         if 'single_stage' in data:
             self.single_stage = bool(data['single_stage'])
 
+        self.job_type = data.get('job_type', 'freestyle')
+        assert self.job_type in ('freestyle', 'pipeline'), \
+            "Unsupported job_type '%s', expected 'freestyle' or 'pipeline'" % \
+            self.job_type
+
+        self.pipeline_shared_library = data.get(
+            'pipeline_shared_library', 'ros-buildfarm')
+        assert isinstance(self.pipeline_shared_library, str) and \
+            self.pipeline_shared_library.strip(), \
+            "Invalid 'pipeline_shared_library' value"
+
         self.custom_rosdep_urls = []
         if '_config' in data['targets']:
             if 'custom_rosdep_urls' in data['targets']['_config']:

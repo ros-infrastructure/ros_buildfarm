@@ -14,6 +14,14 @@
 
 import pathlib
 import re
+from types import SimpleNamespace
+from xml.etree import ElementTree
+
+import pytest
+
+from ros_buildfarm import ci_job
+from ros_buildfarm.common import JobValidationError
+from ros_buildfarm.config.ci_build_file import CIBuildFile
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 LIB_ROOT = REPO_ROOT / 'pipeline-library'
@@ -147,3 +155,187 @@ def test_ros_ci_job_entrypoint_contract():
         'thresholdMode: 1',
     ):
         assert token in src
+
+
+def _sample_ci_build_data(**overrides):
+    data = {
+        'type': 'ci-build',
+        'version': 1,
+        'build_tool': 'colcon',
+        'build_tool_args': '--cmake-args -DCMAKE_BUILD_TYPE=Release -DSKIP_MULTI_RMW_TESTS=1 --no-warn-unused-cli',
+        'build_tool_test_args': '--retest-until-pass 2 --ctest-args -LE xfail --pytest-args -m "not xfail"',
+        'build_environment_variables': {
+            'CONNEXTDDS_DIR': '/opt/rti.com/rti_connext_dds-7.7.0',
+            'ROS_PYTHON_VERSION': '3',
+            'RTI_NC_LICENSE_ACCEPTED': 'yes',
+        },
+        'jenkins_job_label': 'ci-agent',
+        'jenkins_job_priority': 51,
+        'jenkins_job_schedule': '15 23 1-29/4 * *',
+        'jenkins_job_timeout': 480,
+        'jenkins_job_weight': 4,
+        'package_selection_args': '--packages-ignore rmw_fastrtps_dynamic_cpp',
+        'repos_files': ['https://github.com/ros2/ros2/raw/lyrical/ros2.repos'],
+        'repositories': {
+            'urls': ['http://repo.ros2.org/ubuntu/testing'],
+            'keys': ['-----BEGIN PGP PUBLIC KEY BLOCK-----\nabc\n-----END PGP PUBLIC KEY BLOCK-----'],
+        },
+        'targets': {'ubuntu': {'resolute': {'amd64': None}}},
+    }
+    data.update(overrides)
+    return data
+
+
+def _mock_rosdistro_index():
+    return SimpleNamespace(
+        distributions={'lyrical': {'distribution_type': 'ros2'}},
+    )
+
+
+def test_ci_build_file_pipeline_schema_defaults_and_validation():
+    fs_bf = CIBuildFile('nightly-release', _sample_ci_build_data())
+    assert fs_bf.job_type == 'freestyle'
+    assert fs_bf.pipeline_shared_library == 'ros-buildfarm'
+
+    pipe_bf = CIBuildFile(
+        'nightly-release-poc-pipe',
+        _sample_ci_build_data(
+            job_type='pipeline',
+            pipeline_shared_library='ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline',
+        ),
+    )
+    assert pipe_bf.job_type == 'pipeline'
+    assert pipe_bf.pipeline_shared_library == (
+        'ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline'
+    )
+
+    with pytest.raises(AssertionError):
+        CIBuildFile('bad', _sample_ci_build_data(job_type='unknown'))
+
+
+def test_ci_pipeline_job_template_renders_valid_flow_definition(monkeypatch):
+    monkeypatch.setattr(
+        ci_job,
+        'get_repository',
+        lambda: SimpleNamespace(
+            url='https://github.com/KmoM88/ros_buildfarm.git',
+            version='testfarm/lyrical-ci-nightly-release-pipeline',
+        ),
+    )
+    bf = CIBuildFile(
+        'nightly-release-poc-pipe',
+        _sample_ci_build_data(
+            job_type='pipeline',
+            pipeline_shared_library='ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline',
+        ),
+    )
+    xml_str = ci_job._get_ci_job_config(
+        _mock_rosdistro_index(),
+        'lyrical',
+        bf,
+        'ubuntu',
+        'resolute',
+        'amd64',
+        bf.repos_files,
+        bf.repository_names,
+        bf.package_names,
+        bf.package_dependencies,
+        [],
+        [],
+        bf.jenkins_job_schedule,
+        [],
+    )
+    root = ElementTree.fromstring(xml_str)
+    assert root.tag == 'flow-definition'
+    assert root.findtext('./definition/sandbox') == 'true'
+    assert root.findtext(
+        './properties/org.jenkinsci.plugins.workflow.job.properties.DurabilityHintJobProperty/hint'
+    ) == 'SURVIVABLE_NONATOMIC'
+    assert root.findtext(
+        './properties/org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty'
+        '/triggers/hudson.triggers.TimerTrigger/spec'
+    ) == '15 23 1-29/4 * *'
+    assert root.findtext(
+        './properties/hudson.plugins.heavy__job.HeavyJobProperty/weight'
+    ) == '4'
+    assert root.findtext(
+        './properties/jenkins.advancedqueue.priority.strategy.PriorityJobProperty/priority'
+    ) == '51'
+    param_names = [
+        el.text
+        for el in root.findall(
+            './properties/hudson.model.ParametersDefinitionProperty/parameterDefinitions/*/name'
+        )
+    ]
+    assert param_names == [
+        'skip_cleanup',
+        'install_packages',
+        'repos_file_urls',
+        'repository_names',
+        'package_names',
+        'package_dependencies',
+        'test_branch',
+        'package_selection_args',
+        'build_tool_args',
+        'build_tool_test_args',
+        'single_stage',
+    ]
+    script = root.findtext('./definition/script')
+    assert "@Library('ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline') _" in script
+    assert 'rosCiJob([' in script
+    assert "rosdistroName: 'lyrical'" in script
+    assert "nodeLabel: 'ci-agent'" in script
+    assert 'timeoutMinutes: 480' in script
+    assert 'CONNEXTDDS_DIR=/opt/rti.com/rti_connext_dds-7.7.0' in script
+    assert '-----BEGIN PGP PUBLIC KEY BLOCK-----\\nabc\\n-----END PGP PUBLIC KEY BLOCK-----' in script
+
+
+def test_ci_freestyle_default_and_pipeline_unsupported_feature_guard(monkeypatch):
+    monkeypatch.setattr(
+        ci_job,
+        'get_repository',
+        lambda: SimpleNamespace(
+            url='https://github.com/KmoM88/ros_buildfarm.git',
+            version='master',
+        ),
+    )
+    fs_bf = CIBuildFile('nightly-release', _sample_ci_build_data())
+    fs_xml = ci_job._get_ci_job_config(
+        _mock_rosdistro_index(),
+        'lyrical',
+        fs_bf,
+        'ubuntu',
+        'resolute',
+        'amd64',
+        fs_bf.repos_files,
+        fs_bf.repository_names,
+        fs_bf.package_names,
+        fs_bf.package_dependencies,
+        [],
+        [],
+        fs_bf.jenkins_job_schedule,
+        [],
+    )
+    assert ElementTree.fromstring(fs_xml).tag == 'project'
+
+    unsupported_bf = CIBuildFile(
+        'nightly-debug',
+        _sample_ci_build_data(job_type='pipeline', shared_ccache=True),
+    )
+    with pytest.raises(JobValidationError, match='shared_ccache'):
+        ci_job._get_ci_job_config(
+            _mock_rosdistro_index(),
+            'lyrical',
+            unsupported_bf,
+            'ubuntu',
+            'resolute',
+            'amd64',
+            unsupported_bf.repos_files,
+            unsupported_bf.repository_names,
+            unsupported_bf.package_names,
+            unsupported_bf.package_dependencies,
+            [],
+            [],
+            unsupported_bf.jenkins_job_schedule,
+            [],
+        )
