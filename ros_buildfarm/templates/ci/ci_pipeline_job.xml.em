@@ -132,10 +132,6 @@ but disabled since the package is blacklisted (or not whitelisted) in the config
 @(SNIPPET(
     'property_rebuild-settings',
 ))@
-@(SNIPPET(
-    'property_job-weight',
-    weight=job_weight,
-))@
     <org.jenkinsci.plugins.workflow.job.properties.DurabilityHintJobProperty>
       <hint>SURVIVABLE_NONATOMIC</hint>
     </org.jenkinsci.plugins.workflow.job.properties.DurabilityHintJobProperty>

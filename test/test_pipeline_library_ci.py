@@ -255,9 +255,10 @@ def test_ci_pipeline_job_template_renders_valid_flow_definition(monkeypatch):
         './properties/org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty'
         '/triggers/hudson.triggers.TimerTrigger/spec'
     ) == '15 23 1-29/4 * *'
-    assert root.findtext(
-        './properties/hudson.plugins.heavy__job.HeavyJobProperty/weight'
-    ) == '4'
+    # HeavyJobProperty deadlocks WorkflowJob flyweight OneOffExecutor on the controller
+    assert root.find(
+        './properties/hudson.plugins.heavy__job.HeavyJobProperty'
+    ) is None
     assert root.findtext(
         './properties/jenkins.advancedqueue.priority.strategy.PriorityJobProperty/priority'
     ) == '51'
