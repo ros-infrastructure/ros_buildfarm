@@ -57,10 +57,10 @@ def call_build_tool(
     if os.name == 'nt':
         assert build_tool == 'colcon', \
             "Only 'colcon' is supported on Windows"
-        # the build tool comes from the activated environment, there are no
-        # setup files to source
+        # the build tool comes from the activated environment and underlays
+        # aren't supported on Windows yet
         assert not parent_result_spaces, \
-            'Parent result spaces are not supported on Windows'
+            'Parent result spaces are not supported on Windows yet'
         # cmd.exe can't prefix a command with environment variables
         env = dict(os.environ if env is None else env)
         env['PYTHONIOENCODING'] = 'utf_8'
