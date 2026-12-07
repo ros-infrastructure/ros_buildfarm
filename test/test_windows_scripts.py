@@ -17,6 +17,7 @@ import subprocess
 
 import pytest
 from ros_buildfarm import workspace
+from ros_buildfarm.scripts.devel import build_and_test
 
 COLCON_BUILD = (
     'colcon build --build-base build_isolated'
@@ -108,3 +109,44 @@ def test_call_build_tool_posix(
         'PYTHONIOENCODING=utf_8 PYTHONUNBUFFERED=1 %s' % (
             underlay, os.path.join(underlay, 'setup.sh'), COLCON_BUILD))
     assert kwargs['env'] is caller_env
+
+
+def build_and_test_argv(build_tool, workspace_root):
+    return [
+        '--rosdistro-name', 'rolling', '--ros-version', '2',
+        '--build-tool', build_tool, '--workspace-root', workspace_root]
+
+
+def test_build_and_test_windows(monkeypatch, workspace_root, recorded_calls):
+    monkeypatch.setattr(os, 'name', 'nt')
+    assert build_and_test.main(
+        build_and_test_argv('colcon', workspace_root)) == 0
+
+    assert [cmd.split(' ', 2)[:2] for cmd, _ in recorded_calls] == [
+        ['colcon', 'build'], ['colcon', 'build'], ['colcon', 'test']]
+    for _, kwargs in recorded_calls:
+        assert kwargs['env']['PYTHONIOENCODING'] == 'utf_8'
+        assert kwargs['env']['PYTHONUNBUFFERED'] == '1'
+
+
+@pytest.mark.parametrize('build_tool', ['colcon', 'catkin_make_isolated'])
+def test_build_and_test_posix_parent_result_spaces(
+    monkeypatch, workspace_root, build_tool
+):
+    parent_result_spaces = []
+
+    def fake_call_build_tool(*args, **kwargs):
+        parent_result_spaces.append(kwargs['parent_result_spaces'])
+        return 0
+
+    monkeypatch.setattr(
+        build_and_test, 'call_build_tool', fake_call_build_tool)
+    monkeypatch.setattr(os, 'name', 'posix')
+    assert build_and_test.main(
+        build_and_test_argv(build_tool, workspace_root)) == 0
+
+    # only the call running the tests passes parent result spaces
+    expected = ['/opt/ros/rolling']
+    if build_tool == 'catkin_make_isolated':
+        expected.append(os.path.join(workspace_root, 'devel_isolated'))
+    assert parent_result_spaces == [None, None, expected]
