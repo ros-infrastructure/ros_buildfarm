@@ -15,6 +15,7 @@
 import os
 from pathlib import Path
 
+import pytest
 from ros_buildfarm.config import load_yaml
 
 
@@ -38,10 +39,28 @@ def test_load_yaml_relative_to_cwd(tmp_path, monkeypatch):
 
 def test_load_yaml_native_local_paths(tmp_path, monkeypatch):
     (tmp_path / 'cfg').mkdir()
-    (tmp_path / 'cfg' / 'index.yaml').write_text('a: 1\n')
+    (tmp_path / 'cfg' / 'index.yaml').write_text(
+        'a: 1\ninc: !include other.yaml\n')
+    (tmp_path / 'cfg' / 'other.yaml').write_text('b: 2\n')
     monkeypatch.chdir(str(tmp_path))
+    expected = {'a': 1, 'inc': {'b': 2}}
 
     # absolute path in the platform's notation, e.g. C:\...\index.yaml on Windows
-    assert load_yaml(str(tmp_path / 'cfg' / 'index.yaml')) == {'a': 1}
+    assert load_yaml(str(tmp_path / 'cfg' / 'index.yaml')) == expected
     # relative path with the platform's separator
-    assert load_yaml(os.path.join('cfg', 'index.yaml')) == {'a': 1}
+    assert load_yaml(os.path.join('cfg', 'index.yaml')) == expected
+
+
+@pytest.mark.skipif(
+    os.name == 'nt',
+    reason='On Windows these are real drive paths outside tmp_path; '
+           'test_load_yaml_native_local_paths covers Windows')
+@pytest.mark.parametrize('rel', ['C:/index.yaml', 'C:\\cfg\\index.yaml'])
+def test_load_yaml_drive_letter_like_path(tmp_path, monkeypatch, rel):
+    # Local paths that start like a URL scheme ('C:') must not be read as URLs.
+    target = tmp_path / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('a: 1\ninc: !include other.yaml\n')
+    (target.parent / 'other.yaml').write_text('b: 2\n')
+    monkeypatch.chdir(str(tmp_path))
+    assert load_yaml(rel) == {'a': 1, 'inc': {'b': 2}}
