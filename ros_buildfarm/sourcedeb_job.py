@@ -15,10 +15,10 @@
 import os
 import subprocess
 from urllib.error import HTTPError
-from urllib.request import urlretrieve
 
 from ros_buildfarm.common import get_os_package_name
 from ros_buildfarm.release_common import dpkg_parsechangelog
+from ros_buildfarm.url_utils import download_file
 
 
 def get_sources(
@@ -73,7 +73,7 @@ def get_sources(
 
         output_file = os.path.join(sources_dir, '..', filename)
         try:
-            urlretrieve(url, output_file)
+            download_file(url, output_file)
             print("Downloaded original tarball '%s' to '%s'" %
                   (url, output_file))
             break
