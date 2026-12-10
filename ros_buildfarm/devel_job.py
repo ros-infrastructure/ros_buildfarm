@@ -23,6 +23,7 @@ from ros_buildfarm.common import get_devel_job_name
 from ros_buildfarm.common import get_devel_view_name
 from ros_buildfarm.common import get_github_project_url
 from ros_buildfarm.common import get_node_label
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.common \
     import get_repositories_and_script_generating_key_files
 from ros_buildfarm.common import get_xunit_publisher_types_and_patterns
@@ -355,7 +356,7 @@ def _get_devel_job_config(
         repo_name, pull_request, job_name, dist_cache=None,
         is_disabled=False, run_abichecker=None,
         require_gpu_support=None):
-    template_name = 'devel/devel_job.xml.em'
+    template_name = 'devel/devel_job%s.xml.em' % get_os_template_suffix(os_name)
 
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(build_file=build_file)
