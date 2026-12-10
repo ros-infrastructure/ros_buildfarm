@@ -30,6 +30,7 @@ from ros_buildfarm.argument import add_argument_run_abichecker
 from ros_buildfarm.argument import build_tool_args_epilog_action
 from ros_buildfarm.argument import extract_multiple_remainders
 from ros_buildfarm.common import get_devel_job_name
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.config import get_index as get_config_index
 from ros_buildfarm.config import get_source_build_files
 from ros_buildfarm.devel_job import configure_devel_job
@@ -69,6 +70,7 @@ def main(argv=sys.argv[1:]):
             Hook.__init__(self)
             self.scms = []
             self.scripts = []
+            self.batch_scripts = []
 
         def beforeInclude(self, *_, **kwargs):
             template_path = get_hook_template_path(kwargs)
@@ -111,6 +113,20 @@ def main(argv=sys.argv[1:]):
                     script = '\n'.join(lines)
 
                 self.scripts.append(script)
+            if template_path.endswith('/snippet/builder_batch.xml.em'):
+                script = kwargs['locals']['script']
+                # reuse existing ros_buildfarm folder if it exists
+                if 'Clone ros_buildfarm' in script:
+                    script = 'if exist ros_buildfarm\\ echo Using existing ' \
+                        'ros_buildfarm folder & exit /b 0\n' + script
+                lines = script.splitlines()
+                for i, line in enumerate(lines):
+                    for name in ('build_tool_args', 'build_tool_test_args'):
+                        value = getattr(args, name)
+                        if value is not None and line.startswith('set "%s=' % name):
+                            lines[i] = 'set "%s=%s"' % (
+                                name, ' '.join(value).replace('%', '%%'))
+                self.batch_scripts.append('\n'.join(lines))
 
     hook = IncludeHook()
     from ros_buildfarm import templates
@@ -132,6 +148,22 @@ def main(argv=sys.argv[1:]):
     devel_job_name = get_devel_job_name(
         args.rosdistro_name, args.source_build_name,
         args.repository_name, args.os_name, args.os_code_name, args.arch)
+
+    # a job with batch build steps gets a batch script
+    if hook.batch_scripts:
+        value = expand_template(
+            'devel/devel_script%s.bat.em' % get_os_template_suffix(args.os_name), {
+                'devel_job_name': devel_job_name,
+                'scms': hook.scms,
+                'scripts': hook.batch_scripts,
+                'build_tool': args.build_tool or build_file.build_tool})
+        value = re.sub(
+            r'(^| )python ', lambda m: m.group(1) + '"%s" ' % sys.executable,
+            value, flags=re.M)
+        # cmd.exe needs CRLF line endings to find labels reliably
+        sys.stdout.flush()
+        sys.stdout.buffer.write((value + '\n').replace('\n', '\r\n').encode())
+        return
 
     value = expand_template(
         'devel/devel_script.sh.em', {
