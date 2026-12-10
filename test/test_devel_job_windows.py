@@ -86,6 +86,14 @@ def test_ubuntu_devel_job_keeps_shell_steps():
     assert builders.findall('hudson.tasks.Shell')
 
 
+def test_windows_devel_job_publishes_pytest_results_as_junit():
+    job = _render_devel_job('windows', 'ltsc2025', 'amd64')
+    types = [
+        (t.tag, t.findtext('pattern'))
+        for t in job.find('publishers/xunit/types')]
+    assert ('JUnitType', 'ws/test_results/*/pytest.xml') in types
+
+
 def test_windows_devel_job_node_label():
     job = _render_devel_job('windows', 'ltsc2025', 'amd64')
     assert job.findtext('assignedNode') == \
