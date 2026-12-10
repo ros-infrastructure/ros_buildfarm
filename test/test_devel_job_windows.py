@@ -51,11 +51,11 @@ def _render_devel_job(os_name, os_code_name, arch):
                 source_repository=source_repository),
         }),
         jenkins=False, views=False)
-    return ElementTree.fromstring(job_config).find('builders')
+    return ElementTree.fromstring(job_config)
 
 
 def test_windows_devel_job_runs_checked_batch_steps():
-    builders = _render_devel_job('windows', 'ltsc2025', 'amd64')
+    builders = _render_devel_job('windows', 'ltsc2025', 'amd64').find('builders')
     assert builders.findall('hudson.tasks.Shell') == []
     lines = [
         line
@@ -81,6 +81,15 @@ def test_windows_devel_job_runs_checked_batch_steps():
 
 
 def test_ubuntu_devel_job_keeps_shell_steps():
-    builders = _render_devel_job('ubuntu', 'resolute', 'amd64')
+    builders = _render_devel_job('ubuntu', 'resolute', 'amd64').find('builders')
     assert builders.findall('hudson.tasks.BatchFile') == []
     assert builders.findall('hudson.tasks.Shell')
+
+
+def test_windows_devel_job_node_label():
+    job = _render_devel_job('windows', 'ltsc2025', 'amd64')
+    assert job.findtext('assignedNode') == \
+        'buildagent_windows_ltsc2025 || rolling_devel_windows'
+
+    job = _render_devel_job('ubuntu', 'resolute', 'amd64')
+    assert job.findtext('assignedNode') == 'buildagent || rolling_devel_ubuntu'

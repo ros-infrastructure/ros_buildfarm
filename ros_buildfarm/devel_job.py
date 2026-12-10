@@ -398,7 +398,8 @@ def _get_devel_job_config(
         'node_label': get_node_label(
             build_file.jenkins_job_label,
             get_default_node_label('%s_%s_%s' % (
-                rosdistro_name, 'devel', source_build_name))),
+                rosdistro_name, 'devel', source_build_name),
+                os_name=os_name, os_code_name=os_code_name)),
 
         'pull_request': pull_request,
 
