@@ -1,8 +1,13 @@
 # run all build steps
 @{
 import os
+from pathlib import PurePath
 import re
+import shlex
 section_id = 0
+# quote the interpreter for bash, a Windows path also needs '/' separators
+python_command = shlex.quote(PurePath(python_executable).as_posix()) \
+    if python_executable else None
 }@
 @[for i, script in enumerate(scripts)]@
 echo "Build step @(i + 1)"
@@ -15,10 +20,10 @@ echo "travis_fold:start:devel-build-section@(section_id)"
 @[    end if]@
 @{
 # run Python scripts with the interpreter which generated this script
-if python_executable:
+if python_command:
     if line.startswith('python3 '):
-        line = python_executable + line[len('python3'):]
-    line = line.replace(' python3 ', ' %s ' % python_executable)
+        line = python_command + line[len('python3'):]
+    line = line.replace(' python3 ', ' %s ' % python_command)
 }@
 @line
 @[    if os.environ.get('TRAVIS') == 'true']@
