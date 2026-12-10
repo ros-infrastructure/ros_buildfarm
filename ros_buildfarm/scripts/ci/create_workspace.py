@@ -15,7 +15,6 @@
 import argparse
 import os
 import sys
-from urllib.request import urlretrieve
 
 from ros_buildfarm.argument import add_argument_package_dependencies
 from ros_buildfarm.argument import add_argument_package_names
@@ -24,6 +23,7 @@ from ros_buildfarm.argument import add_argument_repository_names
 from ros_buildfarm.argument import add_argument_rosdistro_name
 from ros_buildfarm.argument import add_argument_test_branch
 from ros_buildfarm.common import Scope
+from ros_buildfarm.url_utils import download_file
 from ros_buildfarm.vcs import export_repositories, import_repositories
 from ros_buildfarm.workspace import ensure_workspace_exists
 from rosdistro import get_cached_distribution
@@ -100,7 +100,7 @@ def main(argv=sys.argv[1:]):
         for index, repos_file_url in enumerate(args.repos_file_urls):
             repos_file = os.path.join(args.workspace_root, '%d.repos' % index)
             print('Fetching \'%s\' to \'%s\'' % (repos_file_url, repos_file))
-            urlretrieve(repos_file_url, repos_file)
+            download_file(repos_file_url, repos_file)
             repos_files += [repos_file]
 
     with Scope('SUBSECTION', 'import repositories'):
