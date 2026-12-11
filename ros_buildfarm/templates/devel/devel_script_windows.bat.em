@@ -87,11 +87,22 @@ echo.
 ))@
 exit /b 0
 
+@{
+# run Python scripts with the interpreter which generated this script
+python_command = '"%s"' % python_executable
+}@
 @[for i, script in enumerate(scripts)]@
 :build_step_@(i + 1)
 setlocal
 cd /d "%WORKSPACE%"
-@(script)
+@[  for line in script.splitlines()]@
+@{
+if line.startswith('python '):
+    line = python_command + line[len('python'):]
+line = line.replace(' python ', ' %s ' % python_command)
+}@
+@line
+@[  end for]@
 exit /b 0
 
 @[end for]@
