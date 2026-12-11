@@ -12,6 +12,7 @@ fi
 @(TEMPLATE(
     'devel/devel_script_build.sh.em',
     scripts=scripts,
+    python_executable=None,
 ))@
 
 echo ""

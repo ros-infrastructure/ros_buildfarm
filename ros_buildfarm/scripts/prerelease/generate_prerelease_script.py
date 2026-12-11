@@ -35,6 +35,7 @@ from ros_buildfarm.config import get_source_build_files
 from ros_buildfarm.devel_job import configure_devel_job
 from ros_buildfarm.prerelease import add_overlay_arguments
 from ros_buildfarm.templates import expand_template
+from ros_buildfarm.templates import get_hook_template_path
 from ros_buildfarm.templates import Hook
 from rosdistro import get_distribution_cache
 from rosdistro import get_index
@@ -175,7 +176,7 @@ def main(argv=sys.argv[1:]):
             self.scripts = []
 
         def beforeInclude(self, *_, **kwargs):
-            template_path = kwargs['file'].name
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/snippet/builder_shell.xml.em'):
                 script = kwargs['locals']['script']
                 # reuse existing ros_buildfarm folder if it exists
