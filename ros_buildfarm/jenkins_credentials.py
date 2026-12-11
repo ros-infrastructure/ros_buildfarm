@@ -16,6 +16,7 @@ from __future__ import print_function
 
 from configparser import ConfigParser
 import os
+import posixpath
 import sys
 
 
@@ -44,9 +45,23 @@ def get_credentials(jenkins_url=None):
 
 
 def get_credential_path():
-    return os.path.join(
-        os.path.expanduser('~'), get_relative_credential_path())
+    relative_path = get_relative_credential_path()
+    if os.sep != '/':
+        relative_path = relative_path.replace('/', os.sep)
+    return os.path.join(os.path.expanduser('~'), relative_path)
 
 
 def get_relative_credential_path():
-    return os.path.join('.buildfarm', 'jenkins.ini')
+    # This path is embedded in Docker volume mount arguments and Jenkins job
+    # XML, which are evaluated on Linux build farm agents. Use POSIX
+    # separators even when the configuration is generated on Windows.
+    return posixpath.join('.buildfarm', 'jenkins.ini')
+
+
+def get_credential_volume_mounts():
+    """Return POSIX (source, destination) paths for mounting credentials."""
+    directory = posixpath.dirname(get_relative_credential_path())
+    return (
+        posixpath.join('~', directory),
+        posixpath.join('/home/buildfarm', directory),
+    )
