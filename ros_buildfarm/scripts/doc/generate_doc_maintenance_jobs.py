@@ -15,7 +15,6 @@
 from __future__ import print_function
 
 import argparse
-import os
 import sys
 
 from ros_buildfarm.argument import add_argument_build_name
@@ -32,7 +31,7 @@ from ros_buildfarm.git import get_repository
 from ros_buildfarm.jenkins import configure_job
 from ros_buildfarm.jenkins import configure_management_view
 from ros_buildfarm.jenkins import connect
-from ros_buildfarm.jenkins_credentials import get_relative_credential_path
+from ros_buildfarm.jenkins_credentials import get_credential_volume_mounts
 from ros_buildfarm.templates import expand_template
 
 
@@ -78,6 +77,7 @@ def get_reconfigure_jobs_job_config(args, config, build_file):
 
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(config=config)
+    credentials_src, credentials_dst = get_credential_volume_mounts()
 
     job_data = {
         'script_generating_key_files': script_generating_key_files,
@@ -89,11 +89,8 @@ def get_reconfigure_jobs_job_config(args, config, build_file):
 
         'ros_buildfarm_repository': get_repository(),
 
-        'credentials_src': os.path.join(
-            '~', os.path.dirname(get_relative_credential_path())),
-        'credentials_dst': os.path.join(
-            '/home/buildfarm',
-            os.path.dirname(get_relative_credential_path())),
+        'credentials_src': credentials_src,
+        'credentials_dst': credentials_dst,
 
         'recipients': build_file.notify_emails,
     }
