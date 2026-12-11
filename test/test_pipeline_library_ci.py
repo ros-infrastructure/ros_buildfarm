@@ -18,7 +18,6 @@ from types import SimpleNamespace
 from xml.etree import ElementTree
 
 import pytest
-
 from ros_buildfarm import ci_job
 from ros_buildfarm.common import JobValidationError
 from ros_buildfarm.config.ci_build_file import CIBuildFile
@@ -189,9 +188,11 @@ def _sample_ci_build_data(**overrides):
         'repositories': {
             'urls': ['http://repo.ros2.org/ubuntu/testing'],
             'keys': [
-                '-----BEGIN PGP PUBLIC KEY BLOCK-----\n'
-                'abc\n'
-                '-----END PGP PUBLIC KEY BLOCK-----'
+                (
+                    '-----BEGIN PGP PUBLIC KEY BLOCK-----\n'
+                    'abc\n'
+                    '-----END PGP PUBLIC KEY BLOCK-----'
+                )
             ],
         },
         'targets': {'ubuntu': {'resolute': {'amd64': None}}},
