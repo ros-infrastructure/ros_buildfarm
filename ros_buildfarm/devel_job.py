@@ -23,11 +23,13 @@ from ros_buildfarm.common import get_devel_job_name
 from ros_buildfarm.common import get_devel_view_name
 from ros_buildfarm.common import get_github_project_url
 from ros_buildfarm.common import get_node_label
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.common \
     import get_repositories_and_script_generating_key_files
 from ros_buildfarm.common import get_xunit_publisher_types_and_patterns
 from ros_buildfarm.common import git_github_orgunit
 from ros_buildfarm.common import JobValidationError
+from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.common import write_groovy_script_and_configs
 from ros_buildfarm.config import get_distribution_file
 from ros_buildfarm.config import get_index as get_config_index
@@ -355,7 +357,7 @@ def _get_devel_job_config(
         repo_name, pull_request, job_name, dist_cache=None,
         is_disabled=False, run_abichecker=None,
         require_gpu_support=None):
-    template_name = 'devel/devel_job.xml.em'
+    template_name = 'devel/devel_job%s.xml.em' % get_os_template_suffix(os_name)
 
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(build_file=build_file)
@@ -397,7 +399,8 @@ def _get_devel_job_config(
         'node_label': get_node_label(
             build_file.jenkins_job_label,
             get_default_node_label('%s_%s_%s' % (
-                rosdistro_name, 'devel', source_build_name))),
+                rosdistro_name, 'devel', source_build_name),
+                os_name=os_name, os_code_name=os_code_name)),
 
         'pull_request': pull_request,
 
@@ -439,9 +442,11 @@ def _get_devel_job_config(
         'timeout_minutes': build_file.jenkins_job_timeout,
 
         # only Ubuntu Focal has a new enough pytest version which generates
-        # JUnit compliant result files
+        # JUnit compliant result files, as does the pytest from conda-forge
         'xunit_publisher_types': get_xunit_publisher_types_and_patterns(
-            ros_version, os_name == 'ubuntu' and os_code_name != 'bionic'),
+            ros_version,
+            (os_name == 'ubuntu' and os_code_name != 'bionic') or
+            package_format_mapping.get(os_name) == 'conda'),
 
         'git_ssh_credential_id': config.git_ssh_credential_id,
 
