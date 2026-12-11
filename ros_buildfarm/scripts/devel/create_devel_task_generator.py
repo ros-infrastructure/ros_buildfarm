@@ -14,6 +14,7 @@
 
 import argparse
 import os
+import shutil
 import sys
 
 from ros_buildfarm.argument import add_argument_build_tool
@@ -24,12 +25,14 @@ from ros_buildfarm.argument import \
 from ros_buildfarm.argument import add_argument_distribution_repository_urls
 from ros_buildfarm.argument import add_argument_dockerfile_dir
 from ros_buildfarm.argument import add_argument_env_vars
+from ros_buildfarm.argument import add_argument_pixi_dir
 from ros_buildfarm.argument import add_argument_require_gpu_support
 from ros_buildfarm.argument import add_argument_ros_version
 from ros_buildfarm.argument import add_argument_run_abichecker
 from ros_buildfarm.argument import extract_multiple_remainders
 from ros_buildfarm.common import get_binary_package_versions
 from ros_buildfarm.common import get_distribution_repository_keys
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.common import get_packages_in_workspaces
 from ros_buildfarm.common import get_user_id
 from ros_buildfarm.common import package_format_mapping
@@ -71,6 +74,7 @@ def main(argv=sys.argv[1:]):
     add_argument_dockerfile_dir(parser)
     add_argument_run_abichecker(parser)
     add_argument_require_gpu_support(parser)
+    add_argument_pixi_dir(parser)
     a1 = add_argument_build_tool_args(parser)
     a2 = add_argument_build_tool_test_args(parser)
     parser.add_argument(
@@ -85,9 +89,11 @@ def main(argv=sys.argv[1:]):
         setattr(args, k, v)
 
     if package_format_mapping.get(args.os_name) == 'conda':
-        raise RuntimeError(
-            "Devel task Dockerfiles for conda targets ('%s') are not "
-            'implemented yet' % args.os_name)
+        if not args.pixi_dir:
+            raise RuntimeError(
+                "Conda targets ('%s') need --pixi-dir" % args.os_name)
+        create_pixi_task_dockerfile(args)
+        return
 
     condition_context = dict(args.env_vars)
     condition_context['ROS_DISTRO'] = args.rosdistro_name
@@ -210,6 +216,29 @@ def main(argv=sys.argv[1:]):
     print('  -v %s:/tmp/ros_buildfarm:ro' % ros_buildfarm_basepath)
     for mapping in mapped_workspaces:
         print('  -v %s:%s' % mapping)
+
+
+def create_pixi_task_dockerfile(args):
+    # the dependencies are already resolved and locked in the Pixi files
+    for name in ('pixi.toml', 'pixi.lock'):
+        shutil.copyfile(
+            os.path.join(args.pixi_dir, name),
+            os.path.join(args.dockerfile_dir, name))
+
+    data = {
+        'os_code_name': args.os_code_name,
+        'rosdistro_name': args.rosdistro_name,
+        'build_tool': args.build_tool,
+        'build_tool_args': args.build_tool_args,
+        'build_tool_test_args': args.build_tool_test_args,
+        'ros_version': args.ros_version,
+        'build_environment_variables': [
+            '%s=%s' % key_value for key_value in args.env_vars.items()],
+        'testing': args.testing,
+    }
+    create_dockerfile(
+        'devel/devel_task%s.Dockerfile.em' %
+        get_os_template_suffix(args.os_name), data, args.dockerfile_dir)
 
 
 def get_dependencies(pkgs, label, get_dependencies_callback):
