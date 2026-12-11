@@ -24,6 +24,15 @@ Dashboard
   It shows the number of jobs grouped by their view and status.
 
 
+Groom queue
+-----------
+
+* The ``groom_queue`` job periodically inspects the Jenkins build queue and
+  cancels queued downstream binary jobs when an upstream dependency is also
+  queued, holding the queue lock while cancelling to avoid excessive queue
+  flushing overhead.
+
+
 Status pages
 ------------
 

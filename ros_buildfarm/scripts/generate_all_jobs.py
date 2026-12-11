@@ -79,6 +79,7 @@ def main(argv=sys.argv[1:]):
         jenkins, 'Queue', filter_queue=False, dry_run=not args.commit)
 
     generate_check_agents_job(args.config_url, dry_run=not args.commit)
+    generate_groom_queue_job(args.config_url, dry_run=not args.commit)
 
     if not args.ros_distro_names:
         generate_dashboard_job(args.config_url, dry_run=not args.commit)
@@ -156,6 +157,16 @@ def main(argv=sys.argv[1:]):
 def generate_check_agents_job(config_url, dry_run=False):
     cmd = [
         _resolve_script('misc', 'generate_check_agents_job.py'),
+        config_url,
+    ]
+    if dry_run:
+        cmd.append('--dry-run')
+    _check_call(cmd)
+
+
+def generate_groom_queue_job(config_url, dry_run=False):
+    cmd = [
+        _resolve_script('misc', 'generate_groom_queue_job.py'),
         config_url,
     ]
     if dry_run:
