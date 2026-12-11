@@ -20,7 +20,7 @@ import org.ros.buildfarm.CiCommandBuilder
  * (initially scoped to lyrical ci-nightly-release).
  *
  * Designed to be called from a thin, sandboxed Pipeline job wrapper:
- *   @Library('ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline') _
+ *   @Library('ros-buildfarm@master') _
  *   rosCiJob([...])
  */
 def call(Map cfg = [:]) {
@@ -47,12 +47,14 @@ def call(Map cfg = [:]) {
     "single_stage=${singleStage}",
   ]
 
-  timeout(time: timeoutMinutes, unit: 'MINUTES') {
-    for (int nodeAttempt = 0; nodeAttempt < 2; nodeAttempt++) {
-      boolean enteredNode = false
-      try {
-        node(nodeLabel) {
-          enteredNode = true
+  for (int nodeAttempt = 0; nodeAttempt < 2; nodeAttempt++) {
+    boolean enteredNode = false
+    try {
+      node(nodeLabel) {
+        enteredNode = true
+        // Start timeout after node allocation so queue wait does not consume build timeout,
+        // matching Freestyle's build-wrapper_build-timeout behavior.
+        timeout(time: timeoutMinutes, unit: 'MINUTES') {
           boolean agentUnhealthy = false
 
           stage('Check Agent Health') {
@@ -146,13 +148,13 @@ def call(Map cfg = [:]) {
             }
           }
         }
-        break
-      } catch (Throwable err) {
-        if (enteredNode || nodeAttempt == 1) {
-          throw err
-        }
-        echo "Re-requesting node(${nodeLabel}) after pre-allocation queue interruption: ${err}"
       }
+      break
+    } catch (Throwable err) {
+      if (enteredNode || nodeAttempt == 1) {
+        throw err
+      }
+      echo "Re-requesting node(${nodeLabel}) after pre-allocation queue interruption: ${err}"
     }
   }
 }

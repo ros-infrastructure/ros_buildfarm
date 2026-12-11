@@ -155,6 +155,10 @@ def test_ros_ci_job_entrypoint_contract():
         'thresholdMode: 1',
     ):
         assert token in src
+    # timeout must be inside node(nodeLabel) so queue wait does not eat into build timeout
+    assert src.index('node(nodeLabel)') < src.index(
+        "timeout(time: timeoutMinutes, unit: 'MINUTES')"
+    )
 
 
 def _sample_ci_build_data(**overrides):
@@ -162,8 +166,14 @@ def _sample_ci_build_data(**overrides):
         'type': 'ci-build',
         'version': 1,
         'build_tool': 'colcon',
-        'build_tool_args': '--cmake-args -DCMAKE_BUILD_TYPE=Release -DSKIP_MULTI_RMW_TESTS=1 --no-warn-unused-cli',
-        'build_tool_test_args': '--retest-until-pass 2 --ctest-args -LE xfail --pytest-args -m "not xfail"',
+        'build_tool_args': (
+            '--cmake-args -DCMAKE_BUILD_TYPE=Release '
+            '-DSKIP_MULTI_RMW_TESTS=1 --no-warn-unused-cli'
+        ),
+        'build_tool_test_args': (
+            '--retest-until-pass 2 --ctest-args -LE xfail '
+            '--pytest-args -m "not xfail"'
+        ),
         'build_environment_variables': {
             'CONNEXTDDS_DIR': '/opt/rti.com/rti_connext_dds-7.7.0',
             'ROS_PYTHON_VERSION': '3',
@@ -178,7 +188,11 @@ def _sample_ci_build_data(**overrides):
         'repos_files': ['https://github.com/ros2/ros2/raw/lyrical/ros2.repos'],
         'repositories': {
             'urls': ['http://repo.ros2.org/ubuntu/testing'],
-            'keys': ['-----BEGIN PGP PUBLIC KEY BLOCK-----\nabc\n-----END PGP PUBLIC KEY BLOCK-----'],
+            'keys': [
+                '-----BEGIN PGP PUBLIC KEY BLOCK-----\n'
+                'abc\n'
+                '-----END PGP PUBLIC KEY BLOCK-----'
+            ],
         },
         'targets': {'ubuntu': {'resolute': {'amd64': None}}},
     }
@@ -198,16 +212,14 @@ def test_ci_build_file_pipeline_schema_defaults_and_validation():
     assert fs_bf.pipeline_shared_library == 'ros-buildfarm'
 
     pipe_bf = CIBuildFile(
-        'nightly-release-poc-pipe',
+        'nightly-release',
         _sample_ci_build_data(
             job_type='pipeline',
-            pipeline_shared_library='ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline',
+            pipeline_shared_library='ros-buildfarm@master',
         ),
     )
     assert pipe_bf.job_type == 'pipeline'
-    assert pipe_bf.pipeline_shared_library == (
-        'ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline'
-    )
+    assert pipe_bf.pipeline_shared_library == 'ros-buildfarm@master'
 
     with pytest.raises(AssertionError):
         CIBuildFile('bad', _sample_ci_build_data(job_type='unknown'))
@@ -218,15 +230,15 @@ def test_ci_pipeline_job_template_renders_valid_flow_definition(monkeypatch):
         ci_job,
         'get_repository',
         lambda: SimpleNamespace(
-            url='https://github.com/KmoM88/ros_buildfarm.git',
-            version='testfarm/lyrical-ci-nightly-release-pipeline',
+            url='https://github.com/ros-infrastructure/ros_buildfarm.git',
+            version='master',
         ),
     )
     bf = CIBuildFile(
-        'nightly-release-poc-pipe',
+        'nightly-release',
         _sample_ci_build_data(
             job_type='pipeline',
-            pipeline_shared_library='ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline',
+            pipeline_shared_library='ros-buildfarm@master',
         ),
     )
     xml_str = ci_job._get_ci_job_config(
@@ -282,13 +294,18 @@ def test_ci_pipeline_job_template_renders_valid_flow_definition(monkeypatch):
         'single_stage',
     ]
     script = root.findtext('./definition/script')
-    assert "@Library('ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline') _" in script
+    assert "@Library('ros-buildfarm@master') _" in script
     assert 'rosCiJob([' in script
     assert "rosdistroName: 'lyrical'" in script
     assert "nodeLabel: 'ci-agent'" in script
     assert 'timeoutMinutes: 480' in script
     assert 'CONNEXTDDS_DIR=/opt/rti.com/rti_connext_dds-7.7.0' in script
-    assert '-----BEGIN PGP PUBLIC KEY BLOCK-----\\nabc\\n-----END PGP PUBLIC KEY BLOCK-----' in script
+    expected_key = (
+        '-----BEGIN PGP PUBLIC KEY BLOCK-----\\n'
+        'abc\\n'
+        '-----END PGP PUBLIC KEY BLOCK-----'
+    )
+    assert expected_key in script
 
 
 def test_ci_freestyle_default_and_pipeline_unsupported_feature_guard(monkeypatch):
@@ -296,7 +313,7 @@ def test_ci_freestyle_default_and_pipeline_unsupported_feature_guard(monkeypatch
         ci_job,
         'get_repository',
         lambda: SimpleNamespace(
-            url='https://github.com/KmoM88/ros_buildfarm.git',
+            url='https://github.com/ros-infrastructure/ros_buildfarm.git',
             version='master',
         ),
     )

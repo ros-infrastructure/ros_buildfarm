@@ -6,7 +6,7 @@ This directory hosts the Jenkins Global Trusted Pipeline Library for `ros_buildf
 
 This branch contains **only** the Shared Library components required for standalone ROS 2 CI nightly jobs (`lyrical` `ci-nightly-release` / `Lci__nightly-release_ubuntu_resolute_amd64`):
 
-- `vars/rosCiJob.groovy`: Pipeline entrypoint handling parameter resolution, `timeout`, pre-allocation `node(nodeLabel)` retry, agent health checks, Docker CI stages (`Prepare Workspace` → `Generate CI Tasks` → `Create Workspace` → `Build and Install` → `Compress Install Space` → `Build and Test`), workspace cleanup, and post-build publishers (`recordIssues`, `archiveArtifacts`, `xunit`).
+- `vars/rosCiJob.groovy`: Pipeline entrypoint handling parameter resolution, pre-allocation `node(nodeLabel)` retry, in-node `timeout` (matching Freestyle's `build-wrapper_build-timeout` so queue wait does not count against build timeout), agent health checks, Docker CI stages (`Prepare Workspace` → `Generate CI Tasks` → `Create Workspace` → `Build and Install` → `Compress Install Space` → `Build and Test`), workspace cleanup, and post-build publishers (`recordIssues`, `archiveArtifacts`, `xunit`).
 - `src/org/ros/buildfarm/AgentHealthCheck.groovy`: `@NonCPS` Jenkins-internal preflight checks (`DiskSpaceMonitor` threshold + Docker smoke-test failure handling) that mark unhealthy agents temporarily offline and reschedule the build with identical parameters without requiring `ScriptApproval` entries in job `config.xml`.
 - `src/org/ros/buildfarm/CiCommandBuilder.groovy`: Pure `Serializable` shell-script builder preserving `ros_buildfarm/templates/ci/ci_job.xml.em` section markers (`# BEGIN SECTION` / `# END SECTION`), `subprocess_reaper.py` guards, and Docker invocations.
 
@@ -20,7 +20,7 @@ Out of scope for this initial branch (deferred to follow-up iterations):
 ## Example Job Wrapper (`<sandbox>true</sandbox>`)
 
 ```groovy
-@Library('ros-buildfarm@testfarm/lyrical-ci-nightly-release-pipeline') _
+@Library('ros-buildfarm@master') _
 rosCiJob([
   rosdistroName: 'lyrical',
   rosVersion: 2,
@@ -31,8 +31,8 @@ rosCiJob([
   nodeLabel: 'ci-agent',
   timeoutMinutes: 480,
   timezone: 'America/Los_Angeles',
-  rosBuildfarmRepoUrl: 'https://github.com/KmoM88/ros_buildfarm.git',
-  rosBuildfarmRepoVersion: 'testfarm/lyrical-ci-nightly-release-pipeline',
+  rosBuildfarmRepoUrl: 'https://github.com/ros-infrastructure/ros_buildfarm.git',
+  rosBuildfarmRepoVersion: 'master',
   repositoryUrls: ['http://repo.ros2.org/ubuntu/testing'],
   repositoryKeys: ['''...'''],
   envVars: [

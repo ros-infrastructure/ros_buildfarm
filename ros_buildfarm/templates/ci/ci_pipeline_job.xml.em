@@ -132,6 +132,9 @@ but disabled since the package is blacklisted (or not whitelisted) in the config
 @(SNIPPET(
     'property_rebuild-settings',
 ))@
+@# HeavyJobProperty is intentionally omitted: heavy-job 1.1 attaches extra
+@# weight slots to the WorkflowJob flyweight OneOffExecutor on the controller,
+@# deadlocking startup when weight > controller numExecutors.
     <org.jenkinsci.plugins.workflow.job.properties.DurabilityHintJobProperty>
       <hint>SURVIVABLE_NONATOMIC</hint>
     </org.jenkinsci.plugins.workflow.job.properties.DurabilityHintJobProperty>
