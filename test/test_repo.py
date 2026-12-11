@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import os
+from pathlib import Path
 
 import pytest
 from ros_buildfarm.common import PlatformPackageDescriptor
@@ -28,7 +29,7 @@ mock_rpm_index_path = os.path.join(os.path.dirname(__file__), 'mock_rpm_index')
     (Target('ubuntu', 'noble', 'amd64'), mock_deb_index_path),
 ])
 def test_get_repo_data(tmpdir, target, mock_index_path):
-    mock_index_url = 'file://' + mock_index_path
+    mock_index_url = Path(mock_index_path).as_uri()
     data = get_package_repo_data(mock_index_url, (target,), str(tmpdir))
 
     assert target in data
