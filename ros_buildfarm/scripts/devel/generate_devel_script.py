@@ -156,10 +156,8 @@ def main(argv=sys.argv[1:]):
                 'devel_job_name': devel_job_name,
                 'scms': hook.scms,
                 'scripts': hook.batch_scripts,
-                'build_tool': args.build_tool or build_file.build_tool})
-        value = re.sub(
-            r'(^| )python ', lambda m: m.group(1) + '"%s" ' % sys.executable,
-            value, flags=re.M)
+                'build_tool': args.build_tool or build_file.build_tool,
+                'python_executable': sys.executable})
         # cmd.exe needs CRLF line endings to find labels reliably
         sys.stdout.flush()
         sys.stdout.buffer.write((value + '\n').replace('\n', '\r\n').encode())
