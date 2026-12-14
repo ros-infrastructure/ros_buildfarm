@@ -58,7 +58,7 @@ def main(argv=sys.argv[1:]):
         action='store_true',
         help='The flag if the workspace should be cleaned after the '
              'invocation')
-    add_argument_require_gpu_support(parser)
+    add_argument_require_gpu_support(parser, deprecated=True)
 
     remainder_args = extract_multiple_remainders(argv, (a1, a2))
     args = parser.parse_args(argv)

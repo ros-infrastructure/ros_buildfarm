@@ -407,10 +407,11 @@ def add_argument_run_abichecker(parser):
         help='Run the ABI checker when compiling packages')
 
 
-def add_argument_require_gpu_support(parser):
+def add_argument_require_gpu_support(parser, deprecated=False):
     parser.add_argument(
         '--require-gpu-support', action='store_true',
-        help='GPU acceleration is needed in the build container')
+        help='DEPRECATED: has no effect' if deprecated else
+        'GPU acceleration is needed in the build container')
 
 
 def add_argument_skip_cleanup(parser):
