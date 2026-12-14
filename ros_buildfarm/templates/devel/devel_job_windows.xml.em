@@ -119,6 +119,7 @@ mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
 @(SNIPPET(
     'builder_batch_clone-ros-buildfarm',
     ros_buildfarm_repository=ros_buildfarm_repository,
+    wrapper_scripts=wrapper_scripts,
 ))@
 @(SNIPPET(
     'builder_batch',
