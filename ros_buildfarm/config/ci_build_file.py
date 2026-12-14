@@ -138,8 +138,12 @@ class CIBuildFile(BuildFile):
 
         self.tests_require_gpu_default = False
         if 'tests_require_gpu' in data:
-            self.tests_require_gpu_default = bool(
-                data['tests_require_gpu'])
+            self.tests_require_gpu_default = data['tests_require_gpu']
+            # bool() would turn the source build file form
+            # {default: false} into True
+            assert isinstance(self.tests_require_gpu_default, bool), \
+                "'tests_require_gpu' must be a boolean, not %r" % \
+                (self.tests_require_gpu_default,)
 
         self.benchmark_patterns = []
         if 'benchmark_patterns' in data:
