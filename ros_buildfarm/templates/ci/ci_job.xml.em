@@ -143,6 +143,19 @@ parameters = [
     os_code_name=os_code_name,
     arch=arch,
 ))@
+@[if require_gpu_support]@
+@(SNIPPET(
+    'builder_shell',
+    script='\n'.join([
+        'echo "# BEGIN SECTION: Check GPU support"',
+        'if ! ls /dev/nvidia[0-9]* > /dev/null 2>&1; then',
+        '  echo "ERROR: tests_require_gpu is enabled in the CI build file but no NVIDIA device (/dev/nvidia[0-9]) exists on this agent" >&2',
+        '  exit 1',
+        'fi',
+        'echo "# END SECTION"',
+    ]),
+))@
+@[end if]@
 @(SNIPPET(
     'builder_shell_clone-ros-buildfarm',
     ros_buildfarm_repository=ros_buildfarm_repository,
@@ -436,7 +449,6 @@ parameters = [
         'export UNDERLAY%d_JOB_SPACE=$WORKSPACE/underlay%d/ros%d-linux' % (i + 1, i + 1, local_ros_version)
         for i, local_ros_version in zip(range(len(underlay_source_jobs)), [ros_version] * len(underlay_source_jobs))
     ] + [
-        ('if [ ! -c /dev/nvidia[0-9] ]; then echo "--require-gpu-support is enabled but can not detect nvidia support installed" && exit 1; fi' if require_gpu_support else ''),
         'rm -fr $WORKSPACE/ws/test_results',
         'mkdir -p $WORKSPACE/ws/test_results',
         '# If using Podman, change the user namespace to preserve UID. No effect if using Docker.',
