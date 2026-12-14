@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 import subprocess
 import sys
 from time import sleep
@@ -25,6 +26,14 @@ def main(argv=None):
     known_error_strings = (
         'Connection timed out',
     )
+    if os.name == 'nt':
+        # as reported by git for Windows (2.54.0.windows.1)
+        known_error_strings += (
+            'Could not connect to server',
+            'Could not resolve host',
+            'The requested URL returned error: 429',
+            'The requested URL returned error: 5',
+        )
 
     command = next(iter(argv))
     if command == 'clone':
