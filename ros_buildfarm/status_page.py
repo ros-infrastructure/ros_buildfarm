@@ -16,7 +16,6 @@ from __future__ import print_function
 
 from collections import defaultdict
 from collections import namedtuple
-from distutils.version import LooseVersion
 import itertools
 import os
 import re
@@ -24,7 +23,8 @@ import shutil
 import sys
 import time
 
-import yaml
+from distutils.version import LooseVersion  # noqa: I100, I202
+import yaml  # noqa: I201
 
 from .common import get_os_package_name
 from .common import get_release_view_name
@@ -124,6 +124,7 @@ def build_release_status_page(
     template_name = 'status/release_status_page.html.em'
     data = {
         'title': 'ROS packages for %s' % rosdistro_name.capitalize(),
+        'rosdistro_name': rosdistro_name,
         'start_time': start_time,
         'start_time_local_str': time.strftime('%Y-%m-%d %H:%M:%S %z', time.localtime(start_time)),
 
@@ -235,6 +236,7 @@ def build_repos_status_page(
     data = {
         'title': 'All packages for %s targets' % rosdistro_name.capitalize(),
         'start_time': start_time,
+        'rosdistro_name': rosdistro_name,
         'start_time_local_str': time.strftime('%Y-%m-%d %H:%M:%S %z', time.localtime(start_time)),
 
         'resource_hashes': get_resource_hashes(),
@@ -453,7 +455,6 @@ def _strip_version_suffix(version):
     >>> strip_version_suffix('1.2.3-foo')
     '1.2.3'
     """
-    global version_regex
     if not version:
         return version
     match = version_regex.search(version)

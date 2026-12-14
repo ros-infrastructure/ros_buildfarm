@@ -67,7 +67,7 @@ args = \
     ' ' + arch + \
     ' --workspace-root ' + ' '.join(workspace_mount_point) + \
     ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls) + \
-    ' --distribution-repository-key-files ' + ' ' .join(['/tmp/keys/%d.key' % i for i in range(len(distribution_repository_keys))]) + \
+    ' --distribution-repository-key-files ' + ' ' .join(['/etc/apt/keyrings/ros-buildfarm-%d.asc' % i for i in range(len(distribution_repository_keys))]) + \
     ' --env-vars ' + ' ' .join(['%s=%s' % key_value for key_value in env_vars.items()])
 build_args = args + \
     ' --build-tool ' + build_tool + \
@@ -87,19 +87,20 @@ cmds = [
     ' --test-branch "%s"' % (test_branch) + \
     ' --skip-rosdep-keys ' + ' '.join(skip_rosdep_keys) + \
     ' --package-selection-args ' + ' '.join(package_selection_args),
-
-    'PYTHONPATH=/tmp/ros_buildfarm:$PYTHONPATH python3 -u' + \
-    ' /tmp/ros_buildfarm/scripts/ci/build_task_generator.py' + \
-    ' --dockerfile-dir /tmp/docker_build_and_install' + \
-    build_args,
-
+]
+if not single_stage:
+    cmds.append(
+        'PYTHONPATH=/tmp/ros_buildfarm:$PYTHONPATH python3 -u' + \
+        ' /tmp/ros_buildfarm/scripts/ci/build_task_generator.py' + \
+        ' --dockerfile-dir /tmp/docker_build_and_install' + \
+        build_args)
+cmds.append(
     'PYTHONPATH=/tmp/ros_buildfarm:$PYTHONPATH python3 -u' + \
     ' /tmp/ros_buildfarm/scripts/ci/build_task_generator.py' + \
     ' --testing' + \
     ' --dockerfile-dir /tmp/docker_build_and_test' + \
     build_args + \
-    ' --build-tool-test-args ' + ' '.join(build_tool_test_args or []),
-]
+    ' --build-tool-test-args ' + ' '.join(build_tool_test_args or []))
 cmd = ' && '.join(cmds).replace('\\', '\\\\').replace('"', '\\"')
 }@
 CMD ["@cmd"]

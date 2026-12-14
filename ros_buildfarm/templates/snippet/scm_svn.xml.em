@@ -1,4 +1,4 @@
-<scm class="hudson.scm.SubversionSCM" plugin="subversion@@1281.vc8837f91a_07a_">
+<scm class="hudson.scm.SubversionSCM" plugin="subversion@@1327.vc36e0019a_653">
   <locations>
     <hudson.scm.SubversionSCM_-ModuleLocation>
       <remote>@ESCAPE(remote)</remote>

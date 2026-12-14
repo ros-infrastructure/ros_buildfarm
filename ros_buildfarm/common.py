@@ -135,9 +135,9 @@ def get_repositories_and_script_generating_key_files(
         script_generating_key_files.append("mkdir -p $WORKSPACE/keys")
         script_generating_key_files.append("rm -fr $WORKSPACE/keys/*")
         for i, repository_key in enumerate(unique_repository_keys):
-            repository_args.append('$WORKSPACE/keys/%d.key' % i)
+            repository_args.append('$WORKSPACE/keys/%d.asc' % i)
             script_generating_key_files.append(
-                'echo "%s" > $WORKSPACE/keys/%d.key' % (repository_key, i))
+                'echo "%s" > $WORKSPACE/keys/%d.asc' % (repository_key, i))
 
     if custom_rosdep_urls:
         repository_args.append('--custom-rosdep-urls')
@@ -327,6 +327,7 @@ def get_short_os_code_name(os_code_name):
         'jammy': 'J',
         'jessie': 'J',
         'noble': 'N',
+        'resolute': 'R',
         'saucy': 'S',
         'stretch': 'S',
         'trusty': 'T',
@@ -578,8 +579,9 @@ def get_default_node_label(additional_label=None):
 def get_system_architecture():
     # this is used to determine the arch for the Docker image for source jobs
     # which don't explicitly specify an architecture
-    machine = platform.machine()
-    if machine == 'x86_64':
+    # Windows reports 'AMD64'
+    machine = platform.machine().lower()
+    if machine in ('x86_64', 'amd64'):
         return 'amd64'
     if machine == 'i386':
         return 'i386'
@@ -680,13 +682,18 @@ def get_package_manifests(dist):
     return cached_pkgs
 
 
-def get_implicitly_ignored_package_names(cached_pkgs, explicitly_ignored_pkg_names):
+def get_implicitly_ignored_package_names(
+    cached_pkgs, explicitly_ignored_pkg_names,
+    include_test_deps=True, include_group_deps=False,
+):
     pkg_names = set(explicitly_ignored_pkg_names).union(cached_pkgs.keys())
     # get direct dependencies from distro cache for each package
     direct_dependencies = {}
     for pkg_name in cached_pkgs.keys():
         direct_dependencies[pkg_name] = get_direct_dependencies(
-            pkg_name, cached_pkgs, pkg_names) or set([])
+            pkg_name, cached_pkgs, pkg_names,
+            include_test_deps=include_test_deps,
+            include_group_deps=include_group_deps) or set([])
 
     # find recursive downstream deps for all explicitly ignored packages
     ignored_pkg_names = set(explicitly_ignored_pkg_names)

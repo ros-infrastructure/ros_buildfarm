@@ -136,7 +136,7 @@ else:
         'echo "# BEGIN SECTION: Build Dockerfile - generating doc task"',
         'cd $WORKSPACE/docker_generating_docker',
         'python3 -u $WORKSPACE/ros_buildfarm/scripts/misc/docker_pull_baseimage.py',
-        'docker build --force-rm -t rosdoc2_task_generation.%s_%s .' % (rosdistro_name, doc_repo_spec.name.lower()),
+        'docker build --force-rm --platform=linux/%s -t rosdoc2_task_generation.%s_%s .' % (arch, rosdistro_name, doc_repo_spec.name.lower()),
         'echo "# END SECTION"',
         '',
         'echo "# BEGIN SECTION: Run Dockerfile - generating doc task"',
@@ -173,7 +173,7 @@ else:
         '# build and run build_and_install Dockerfile',
         'cd $WORKSPACE/docker_doc',
         'python3 -u $WORKSPACE/ros_buildfarm/scripts/misc/docker_pull_baseimage.py',
-        'docker build --force-rm -t rosdoc2.%s_%s .' % (rosdistro_name, doc_repo_spec.name.lower()),
+        'docker build --force-rm --platform=linux/%s -t rosdoc2.%s_%s .' % (arch, rosdistro_name, doc_repo_spec.name.lower()),
         'echo "# END SECTION"',
         '',
         'echo "# BEGIN SECTION: Run Dockerfile - doc"',
@@ -204,6 +204,8 @@ else:
     script='\n'.join([
         'if [ -d "$WORKSPACE/ws/docs_output" ]; then',
         '  echo "# BEGIN SECTION: rsync API documentation to server"',
+        '  ssh %s@%s "mkdir -p %s"' % \
+          (upload_user, upload_host, os.path.join(upload_root, rosdistro_name, 'api')),
         '  cd $WORKSPACE/ws/docs_output',
         '  for pkg_name in $(find . -maxdepth 1 -mindepth 1 -type d); do',
         '    rsync -e ssh --stats -r --delete $pkg_name %s@%s:%s' % \

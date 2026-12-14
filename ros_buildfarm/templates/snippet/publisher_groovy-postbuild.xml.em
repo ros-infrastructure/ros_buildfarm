@@ -1,5 +1,5 @@
-    <org.jvnet.hudson.plugins.groovypostbuild.GroovyPostbuildRecorder plugin="groovy-postbuild@@267.va_df06de9fa_fa_">
-      <script plugin="script-security@@1369.v9b_98a_4e95b_2d">
+    <org.jvnet.hudson.plugins.groovypostbuild.GroovyPostbuildRecorder plugin="groovy-postbuild@@332.v2d57689332e2">
+      <script plugin="script-security@@1433.v17c58a_e45cc1">
         <script>@ESCAPE(script)</script>
         <sandbox>false</sandbox>
       </script>

@@ -1,9 +1,9 @@
-    <jenkins.plugins.publish__over__ssh.BapSshBuilderPlugin plugin="publish-over-ssh@@383.v4eb_4c44da_2dd">
+    <jenkins.plugins.publish__over__ssh.BapSshBuilderPlugin plugin="publish-over-ssh@@409.v73ca_23a_5b_48e">
       <delegate>
         <consolePrefix>SSH: </consolePrefix>
-        <delegate plugin="publish-over@@0.22">
+        <delegate plugin="publish-over@@242.vf56f6892cb_b_a_">
           <publishers>
-            <jenkins.plugins.publish__over__ssh.BapSshPublisher plugin="publish-over-ssh@@383.v4eb_4c44da_2dd">
+            <jenkins.plugins.publish__over__ssh.BapSshPublisher plugin="publish-over-ssh@@409.v73ca_23a_5b_48e">
               <configName>@config_name</configName>
               <verbose>false</verbose>
               <transfers>
@@ -23,6 +23,7 @@
                   <usePty>false</usePty>
                   <useAgentForwarding>false</useAgentForwarding>
                   <useSftpForExec>false</useSftpForExec>
+                  <keepFilePermissions>false</keepFilePermissions>
                 </jenkins.plugins.publish__over__ssh.BapSshTransfer>
               </transfers>
               <useWorkspaceInPromotion>false</useWorkspaceInPromotion>
