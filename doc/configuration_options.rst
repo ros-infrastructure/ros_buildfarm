@@ -628,8 +628,11 @@ The following options are valid in version ``1`` (beside the generic options):
   By default, the resulting archives are only available to other jobs within
   Jenkins.
 
-* ``tests_require_gpu``: a boolean flag to indicate if software tests needs gpu
-  support to run correctly.
+* ``tests_require_gpu``: a boolean flag (default: ``False``) to indicate that
+  the tests need an NVIDIA GPU to run correctly.
+  Unlike the option of the same name in source build files, this is a plain
+  boolean, not a dictionary with a ``default`` key.
+
 The following options are valid as keys in the ``_config`` dict under
 ``targets``:
 
