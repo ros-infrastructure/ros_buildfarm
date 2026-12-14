@@ -21,7 +21,8 @@ pixi_environment = 'test' if testing else 'default'
 }@
 # Install the job's dependencies from the lock, without solving again
 COPY pixi.toml pixi.lock C:\pixi_ws\
-RUN pixi --color never --no-progress install --manifest-path C:\pixi_ws\pixi.toml --frozen -e @pixi_environment
+COPY pixi.bat C:\wrapper_scripts\
+RUN C:\wrapper_scripts\pixi.bat install --manifest-path C:\pixi_ws\pixi.toml -e @pixi_environment
 
 ENV PYTHONPATH=C:\ros_buildfarm
 @{
