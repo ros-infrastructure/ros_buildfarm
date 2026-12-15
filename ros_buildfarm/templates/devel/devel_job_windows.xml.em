@@ -102,6 +102,9 @@ pull_baseimage = 'python -u "%WORKSPACE%\\ros_buildfarm\\scripts\\misc\\docker_p
 docker_run = 'docker run --rm --isolation process -e TRAVIS=%TRAVIS%'
 mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
 cid_file = '%%WORKSPACE%%\\docker_%s\\docker.cid'
+cid_files = []
+for name in ('generating_dockers', 'build_and_install', 'build_and_test'):
+    cid_files.append(cid_file % name)
 }@
 @(SNIPPET(
     'builder_system-groovy_check-free-disk-space',
@@ -111,7 +114,7 @@ cid_file = '%%WORKSPACE%%\\docker_%s\\docker.cid'
 ))@
 @(SNIPPET(
     'builder_batch_docker-remove-containers',
-    cid_files=[cid_file % name for name in ('generating_dockers', 'build_and_install', 'build_and_test')],
+    cid_files=cid_files,
 ))@
 @(SNIPPET(
     'builder_batch',
