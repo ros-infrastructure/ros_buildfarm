@@ -17,6 +17,7 @@ import re
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 LIB_ROOT = REPO_ROOT / 'pipeline-library'
+VARS_DIR = LIB_ROOT / 'vars'
 SRC_DIR = LIB_ROOT / 'src' / 'org' / 'ros' / 'buildfarm'
 
 
@@ -51,8 +52,10 @@ def _assert_cps_safe(text: str) -> None:
     assert 'Matcher' not in text
 
 
-def test_library_src_scope():
+def test_library_scope():
+    var_files = sorted(p.name for p in VARS_DIR.glob('*.groovy'))
     src_files = sorted(p.name for p in SRC_DIR.glob('*.groovy'))
+    assert var_files == ['rosCiJob.groovy']
     assert src_files == ['AgentHealthCheck.groovy', 'CiCommandBuilder.groovy']
 
 
@@ -105,3 +108,51 @@ def test_ci_command_builder_contract():
         '${prefix}.tar.bz2,${prefix}-CHECKSUM',
     ):
         assert token in src
+
+
+def test_ros_ci_job_entrypoint_contract():
+    src = (VARS_DIR / 'rosCiJob.groovy').read_text(encoding='utf-8')
+    _assert_balanced_groovy(src)
+    _assert_cps_safe(src)
+    for token in (
+        'import org.ros.buildfarm.AgentHealthCheck',
+        'import org.ros.buildfarm.CiCommandBuilder',
+        'def call(Map cfg = [:])',
+        'CiCommandBuilder.validateConfig(cfg)',
+        "timeout(time: timeoutMinutes, unit: 'MINUTES')",
+        'for (int nodeAttempt = 0; nodeAttempt < 2; nodeAttempt++)',
+        'node(nodeLabel)',
+        'AgentHealthCheck.checkFreeDiskSpace(env.NODE_NAME, currentBuild.rawBuild)',
+        'AgentHealthCheck.handleDockerFailure(env.NODE_NAME, currentBuild.rawBuild, dockerRc)',
+        'withEnv(paramEnv)',
+        "stage('Check Agent Health')",
+        "stage('Prepare Workspace')",
+        "stage('Generate CI Tasks')",
+        "stage('Create Workspace')",
+        "stage('Build and Install')",
+        "stage('Compress Install Space')",
+        "stage('Build and Test')",
+        "stage('Cleanup Build Artifacts')",
+        "stage('Publish Results')",
+        'recordIssues(',
+        'cmake(pattern: warningsPattern)',
+        'gcc(pattern: warningsPattern)',
+        "clangTidy(pattern: '')",
+        "minimumSeverity: 'WARNING_LOW'",
+        "checksAnnotationScope: 'ALL'",
+        'archiveArtifacts(',
+        'artifacts: CiCommandBuilder.archivePattern(cfg)',
+        'xunit(',
+        'CTest(',
+        'GoogleTest(',
+        'JUnit(',
+        "failed(unstableThreshold: '0')",
+        'thresholdMode: 1',
+    ):
+        assert token in src
+    assert 'pytestJunitCompliant' not in src
+    assert 'rosVersion == 1' not in src
+    # timeout must be inside node(nodeLabel) so queue wait does not eat into build timeout
+    assert src.index('node(nodeLabel)') < src.index(
+        "timeout(time: timeoutMinutes, unit: 'MINUTES')"
+    )
