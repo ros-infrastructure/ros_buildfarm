@@ -126,6 +126,7 @@ def test_windows_devel_job_removes_leftover_containers_first():
     read = re.findall(r'^if exist "([^"]+)" \($', remove, re.MULTILINE)
     assert len(runs) == len(set(written)) == 3
     assert sorted(read) == sorted(written)
+    assert remove.count(' is still running & exit /b 1)') == len(written)
 
 
 def test_ubuntu_devel_job_keeps_shell_steps():
