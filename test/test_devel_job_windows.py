@@ -137,8 +137,7 @@ def test_windows_devel_job_publishes_pytest_results_as_junit():
 
 def test_windows_devel_job_node_label():
     job = _render_devel_job('windows', 'ltsc2025', 'amd64')
-    assert job.findtext('assignedNode') == \
-        'buildagent_windows_ltsc2025 || rolling_devel_windows'
+    assert job.findtext('assignedNode') == 'windows || rolling_devel_windows'
 
     job = _render_devel_job('ubuntu', 'resolute', 'amd64')
     assert job.findtext('assignedNode') == 'buildagent || rolling_devel_ubuntu'
