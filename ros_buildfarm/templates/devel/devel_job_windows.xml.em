@@ -112,7 +112,7 @@ mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
     'builder_batch',
     script='\n'.join([
         'echo # BEGIN SECTION: Check Python on the agent',
-        'python -c "import em, yaml, catkin_pkg, rosdistro" || (echo Python 3 with empy, pyyaml, catkin_pkg and rosdistro is required on the agent & exit /b 1)',
+        'python -c "import em, yaml" || (echo Python 3 with empy and pyyaml is required on the agent & exit /b 1)',
         'echo # END SECTION',
     ]),
 ))@
