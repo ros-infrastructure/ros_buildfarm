@@ -8,14 +8,19 @@ This library targets **ROS 2 (`colcon`)** CI Pipeline jobs (validated on ROS 2 `
 
 ### Components
 
-- `vars/rosCiJob.groovy`: Pipeline entrypoint handling parameter resolution, pre-allocation `node(nodeLabel)` retry, in-node `timeout` (matching Freestyle's `build-wrapper_build-timeout` so queue wait does not count against build timeout), agent health checks, Docker CI stages (`Prepare Workspace` -> `Generate CI Tasks` -> `Create Workspace` -> `Build and Install` / `Build and Test` -> `Compress Install Space`), workspace cleanup, and post-build publishers (`recordIssues`, `archiveArtifacts`, `xunit`).
+- `vars/rosCiJob.groovy`: Pipeline entrypoint handling parameter resolution, pre-allocation `node(nodeLabel)` retry, in-node `timeout` (matching Freestyle's `build-wrapper_build-timeout` so queue wait does not count against build timeout), agent health checks, optional `Prepare Underlay` (`copyArtifacts` + tar extraction), Docker CI stages (`Prepare Workspace` -> `Generate CI Tasks` -> `Create Workspace` -> `Build and Install` / `Build and Test` -> `Compress Install Space`), workspace cleanup, and post-build publishers (`recordIssues`, `archiveArtifacts`, `xunit`).
 - `src/org/ros/buildfarm/AgentHealthCheck.groovy`: `@NonCPS` Jenkins-internal preflight checks (`DiskSpaceMonitor` threshold and Docker smoke-test failure handling) that mark unhealthy agents temporarily offline and reschedule the build with identical parameters without requiring `ScriptApproval` entries in job `config.xml`.
 - `src/org/ros/buildfarm/CiCommandBuilder.groovy`: Pure `Serializable` shell-script builder preserving `ros_buildfarm/templates/ci/ci_job.xml.em` section markers (`# BEGIN SECTION` / `# END SECTION`), `subprocess_reaper.py` guards, and Docker invocations.
 
-Deferred to follow-up PRs in this series:
-- `underlay_from_ci_jobs` support (`Prepare Underlay` stage and read-only underlay mounts)
+Deferred to follow-up PRs:
 - `shared_ccache`, `upload_directory`, `benchmark_patterns`, `show_images`, `show_plots`
 - `release` / `devel` / `doc` Pipeline entrypoints
+
+## Operational Note: Controller Restarts and `quietDown`
+
+`cookbook-ros-buildfarm` installs `/var/lib/jenkins/init.groovy.d/03-start-quiet.groovy`, which calls `Jenkins.get().doQuietDown()` on every controller startup. While Jenkins stays in `quietDown` (`Pausing (Preparing for shutdown)`), resuming Pipeline `node(...)` blocks cannot reattach to agents. `workflow-durable-task-step`'s `ExecutorStepExecution.AnomalousStatus` `PeriodicWork` runs 7 minutes after boot and recurs every 5 minutes, cancelling any still-unattached `node` block (and its nested `sh` step) after ~12 minutes.
+
+To let in-flight Pipeline jobs reattach cleanly after a Jenkins restart, cancel quiet-down (`Manage Jenkins -> Cancel Quiet Down` or `POST /cancelQuietDown`) within ~12 minutes of controller startup, or set `default['ros_buildfarm']['jenkins']['start_quiet'] = false` via `cookbook-ros-buildfarm`.
 
 ## Example Job Wrapper (`<sandbox>true</sandbox>`)
 
