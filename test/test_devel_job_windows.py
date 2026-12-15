@@ -110,6 +110,24 @@ def test_windows_devel_job_clones_ros_buildfarm_with_git_wrapper():
         for line in clone_lines)
 
 
+def test_windows_devel_job_removes_leftover_containers_first():
+    builders = _render_devel_job('windows', 'ltsc2025', 'amd64').find('builders')
+    commands = [command.text for command in builders.iter('command')]
+    remove = next(c for c in commands if 'Remove containers' in c)
+    clone = next(c for c in commands if 'Clone ros_buildfarm' in c)
+    assert commands.index(remove) < commands.index(clone)
+
+    runs = [
+        line for command in commands for line in command.splitlines()
+        if line.startswith('docker run ')]
+    written = [
+        cid_file for line in runs
+        for cid_file in re.findall(r' --cidfile "([^"]+)" ', line)]
+    read = re.findall(r'^if exist "([^"]+)" \($', remove, re.MULTILINE)
+    assert len(runs) == len(set(written)) == 3
+    assert sorted(read) == sorted(written)
+
+
 def test_ubuntu_devel_job_keeps_shell_steps():
     builders = _render_devel_job('ubuntu', 'resolute', 'amd64').find('builders')
     assert builders.findall('hudson.tasks.BatchFile') == []
@@ -145,6 +163,7 @@ def test_windows_devel_script(monkeypatch, capsysbinary):
     assert calls and len(calls) == len(labels)
     assert 'set "build_tool_args=--foo"' in lines
     assert ') > wrapper_scripts\\git.py || exit /b 1' in lines
+    assert 'echo # BEGIN SECTION: Remove containers of aborted builds' in lines
     assert not [line for line in lines if line.startswith('python ')]
     assert any(
         line.startswith('"%s" -u ' % sys.executable) for line in lines)
