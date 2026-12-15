@@ -92,6 +92,8 @@ entrypoint_config = {
     'buildToolArgs': build_tool_args or '',
     'buildToolTestArgs': build_tool_test_args or '',
     'singleStage': bool(single_stage),
+    'underlaySourceJobs': list(underlay_source_jobs or []),
+    'underlaySourcePaths': list(underlay_source_paths or []),
     'warningsUnstableThreshold': '1',
 }
 
