@@ -13,7 +13,6 @@ This library targets **ROS 2 (`colcon`)** CI Pipeline jobs (validated on ROS 2 `
 - `src/org/ros/buildfarm/CiCommandBuilder.groovy`: Pure `Serializable` shell-script builder preserving `ros_buildfarm/templates/ci/ci_job.xml.em` section markers (`# BEGIN SECTION` / `# END SECTION`), `subprocess_reaper.py` guards, and Docker invocations.
 
 Deferred to follow-up PRs in this series:
-- `CIBuildFile` / `ci_job.py` / `ci_pipeline_job.xml.em` job template wiring
 - `underlay_from_ci_jobs` support (`Prepare Underlay` stage and read-only underlay mounts)
 - `shared_ccache`, `upload_directory`, `benchmark_patterns`, `show_images`, `show_plots`
 - `release` / `devel` / `doc` Pipeline entrypoints
