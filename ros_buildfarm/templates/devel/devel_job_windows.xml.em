@@ -101,12 +101,20 @@ image_suffix = '%s_%s' % (rosdistro_name, source_repo_spec.name.lower())
 pull_baseimage = 'python -u "%WORKSPACE%\\ros_buildfarm\\scripts\\misc\\docker_pull_baseimage.py" || exit /b 1'
 docker_run = 'docker run --rm --isolation process -e TRAVIS=%TRAVIS%'
 mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
+cid_file = '%%WORKSPACE%%\\docker_%s\\docker.cid'
+cid_files = []
+for name in ('generating_dockers', 'build_and_install', 'build_and_test'):
+    cid_files.append(cid_file % name)
 }@
 @(SNIPPET(
     'builder_system-groovy_check-free-disk-space',
 ))@
 @(SNIPPET(
     'builder_batch_docker-info',
+))@
+@(SNIPPET(
+    'builder_batch_docker-remove-containers',
+    cid_files=cid_files,
 ))@
 @(SNIPPET(
     'builder_batch',
@@ -165,6 +173,7 @@ mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
         'mkdir "%WORKSPACE%\\docker_build_and_install" || exit /b 1',
         'mkdir "%WORKSPACE%\\docker_build_and_test" || exit /b 1',
         docker_run +
+        ' --cidfile "%s"' % (cid_file % 'generating_dockers') +
         ' -e ROS_BUILDFARM_PULL_REQUEST_BRANCH=%ROS_BUILDFARM_PULL_REQUEST_BRANCH%' +
         mount_ros_buildfarm +
         ' -v "%WORKSPACE%\\ws:C:\\ws:ro"' +
@@ -187,6 +196,7 @@ mount_ros_buildfarm = ' -v "%WORKSPACE%\\ros_buildfarm:C:\\ros_buildfarm:ro"'
         '',
         'echo # BEGIN SECTION: Run Dockerfile - %s' % task.replace('_', ' '),
         docker_run +
+        ' --cidfile "%s"' % (cid_file % task) +
         mount_ros_buildfarm +
         ' -v "%WORKSPACE%\\ws:C:\\ws"' +
         ' devel_%s.%s || exit /b 1' % (task, image_suffix),
