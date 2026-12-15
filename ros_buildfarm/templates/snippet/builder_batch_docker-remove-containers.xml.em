@@ -1,7 +1,8 @@
-@# Aborting a build on Windows stops the docker client but not its container.
-@# Remove the containers named in the .cid files of the previous build before
-@# anything touches the folders they mount. 'docker rm -f' may fail because
-@# the container's own --rm removal is already in progress, so only fail if the
+@# A Jenkins abort sends Ctrl+C, which stops the container, but a hard kill
+@# of the step (agent loss, taskkill /F) leaves it running. Remove the
+@# containers named in the .cid files of the previous build before anything
+@# touches the folders they mount. 'docker rm -f' may fail because the
+@# container's own --rm removal is already in progress, so only fail if the
 @# container is still running afterwards.
 @{
 lines = ['echo # BEGIN SECTION: Remove containers of aborted builds']
