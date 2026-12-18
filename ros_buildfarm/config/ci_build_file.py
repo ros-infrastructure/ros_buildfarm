@@ -19,6 +19,7 @@ from .plot_config import PlotConfig
 class CIBuildFile(BuildFile):
 
     _type = 'ci-build'
+    _supports_conda_targets = True
 
     def __init__(self, name, data):  # noqa: D107
         assert 'type' in data, "Expected file type is '%s'" % \

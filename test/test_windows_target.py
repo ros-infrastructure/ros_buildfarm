@@ -43,33 +43,29 @@ def test_build_file_ignores_windows_target():
     assert [t.os_name for t in build_file.unsupported_targets] == ['windows']
 
 
-@pytest.mark.parametrize('build_file_class,data', [
-    (CIBuildFile, {'type': 'ci-build', 'version': 1}),
-    (DocBuildFile, {
+def test_doc_build_file_ignores_windows_target():
+    build_file = DocBuildFile('default', {
         'type': 'doc-build',
         'version': 2,
         'upload_credential_id': 'upload-credential',
-    }),
-])
-def test_ci_and_doc_build_files_ignore_windows_target(build_file_class, data):
-    data = dict(data, targets={
-        'ubuntu': {'noble': {'amd64': {}}},
-        'windows': {'ltsc2025': {'amd64': {}}},
+        'targets': {
+            'ubuntu': {'noble': {'amd64': {}}},
+            'windows': {'ltsc2025': {'amd64': {}}},
+        },
     })
-    build_file = build_file_class('default', data)
     assert list(build_file.targets) == ['ubuntu']
     assert [t.os_name for t in build_file.unsupported_targets] == ['windows']
 
 
-def test_source_build_file_keeps_windows_target():
-    data = {
-        'type': 'source-build',
-        'version': 2,
-        'build_tool': 'colcon',
-        'targets': {'windows': {'ltsc2025': {'amd64': {}}}},
-    }
-    build_file = SourceBuildFile('windows', data)
-    assert build_file.targets == {'windows': {'ltsc2025': {'amd64': {}}}}
+@pytest.mark.parametrize('build_file_class,data', [
+    (CIBuildFile, {'type': 'ci-build', 'version': 1}),
+    (SourceBuildFile, {
+        'type': 'source-build', 'version': 2, 'build_tool': 'colcon'}),
+])
+def test_ci_and_source_build_files_keep_windows_target(build_file_class, data):
+    targets = {'windows': {'ltsc2025': {'amd64': {}}}}
+    build_file = build_file_class('windows', dict(data, targets=targets))
+    assert build_file.targets == targets
     assert build_file.unsupported_targets == []
 
 
