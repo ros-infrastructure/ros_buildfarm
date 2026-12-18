@@ -949,7 +949,7 @@ def _get_sync_packages_to_main_job_config(
     template_name = 'release/%s/sync_packages_to_main_job.xml.em' % package_format
 
     sync_to_testing_job_names = []
-    for os_name, os_versions in build_file.targets.items():
+    for os_name, os_versions in sync_targets.items():
         for os_code_name, arches in os_versions.items():
             for arch in arches:
                 sync_to_testing_job_names.append(

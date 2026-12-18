@@ -3,6 +3,7 @@ sync_to_testing_jobs_groovy = ', '.join(
     "'" + n + "'" for n in sync_to_testing_job_names)
 check_sync_to_testing_command = """\
 import hudson.model.Result
+import jenkins.model.Jenkins
 
 println ""
 println "# BEGIN SECTION: Check upstream sync-to-testing jobs"
