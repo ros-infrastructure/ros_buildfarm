@@ -225,6 +225,16 @@ def create_pixi_task_dockerfile(args):
             os.path.join(args.pixi_dir, name),
             os.path.join(args.dockerfile_dir, name))
 
+    # the retry wrapper for 'pixi install', copied in text mode so that cmd
+    # gets the line endings of the platform
+    wrapper_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+        'wrapper', 'pixi.bat')
+    with open(wrapper_path, 'r') as h:
+        wrapper = h.read()
+    with open(os.path.join(args.dockerfile_dir, 'pixi.bat'), 'w') as h:
+        h.write(wrapper)
+
     data = {
         'os_code_name': args.os_code_name,
         'rosdistro_name': args.rosdistro_name,
