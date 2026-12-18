@@ -33,6 +33,7 @@ from ros_buildfarm.argument import build_tool_args_epilog_action
 from ros_buildfarm.argument import extract_multiple_remainders
 from ros_buildfarm.ci_job import configure_ci_job
 from ros_buildfarm.common import get_ci_job_name
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.config import get_ci_build_files
 from ros_buildfarm.config import get_global_ci_build_files
 from ros_buildfarm.config import get_index as get_config_index
@@ -79,6 +80,7 @@ def main(argv=sys.argv[1:]):
             Hook.__init__(self)
             self.scms = []
             self.scripts = []
+            self.batch_scripts = []
             self.parameters = {}
 
             if args.skip_cleanup:
@@ -116,6 +118,13 @@ def main(argv=sys.argv[1:]):
                         ' --build-tool catkin_make_isolated',
                         ' --build-tool ' + args.build_tool)
                 self.scripts.append(script)
+            if template_path.endswith('/snippet/builder_batch.xml.em'):
+                script = kwargs['locals']['script']
+                # reuse existing ros_buildfarm folder if it exists
+                if 'Clone ros_buildfarm' in script:
+                    script = 'if exist ros_buildfarm\\ echo Using existing ' \
+                        'ros_buildfarm folder & exit /b 0\n' + script
+                self.batch_scripts.append(script)
             if template_path.endswith('/snippet/property_parameters-definition.xml.em'):
                 for parameter in reversed(kwargs['locals']['parameters']):
                     name = parameter['name']
@@ -154,6 +163,28 @@ def main(argv=sys.argv[1:]):
     ci_job_name = get_ci_job_name(
         args.rosdistro_name, args.os_name,
         args.os_code_name, args.arch, 'script')
+
+    # a job with batch build steps gets a batch script
+    if hook.batch_scripts:
+        scripts = []
+        for script in hook.batch_scripts:
+            # each build step starts by setting the job parameters it uses
+            lines = [
+                'set "%s=%s"' % (name, value.replace('%', '%%'))
+                for name, value in sorted(hook.parameters.items())
+                if '%%%s%%' % name in script]
+            scripts.append('\n'.join(lines + [script]))
+        value = expand_template(
+            'devel/devel_script%s.bat.em' % get_os_template_suffix(args.os_name), {
+                'devel_job_name': ci_job_name,
+                'scms': hook.scms,
+                'scripts': scripts,
+                'build_tool': args.build_tool or build_file.build_tool,
+                'python_executable': sys.executable})
+        # cmd.exe needs CRLF line endings to find labels reliably
+        sys.stdout.flush()
+        sys.stdout.buffer.write((value + '\n').replace('\n', '\r\n').encode())
+        return
 
     value = expand_template(
         'ci/ci_script.sh.em', {
