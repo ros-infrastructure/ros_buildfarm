@@ -348,9 +348,9 @@ def add_argument_build_tool(parser, required=False):
         help='The build tool to use' + default_help)
 
 
-def add_argument_ros_version(parser):
+def add_argument_ros_version(parser, required=True):
     parser.add_argument(
-        '--ros-version', type=int, required=True,
+        '--ros-version', type=int, required=required,
         help='The major ROS version')
 
 
