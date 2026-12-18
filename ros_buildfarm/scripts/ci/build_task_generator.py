@@ -16,7 +16,6 @@ import argparse
 import os
 import sys
 
-from apt import Cache
 from ros_buildfarm.argument import add_argument_arch
 from ros_buildfarm.argument import add_argument_build_tool
 from ros_buildfarm.argument import add_argument_build_tool_args
@@ -29,6 +28,7 @@ from ros_buildfarm.argument import add_argument_env_vars
 from ros_buildfarm.argument import add_argument_install_packages
 from ros_buildfarm.argument import add_argument_os_code_name
 from ros_buildfarm.argument import add_argument_os_name
+from ros_buildfarm.argument import add_argument_pixi_dir
 from ros_buildfarm.argument import add_argument_require_gpu_support
 from ros_buildfarm.argument import add_argument_ros_version
 from ros_buildfarm.argument import add_argument_rosdistro_name
@@ -38,6 +38,7 @@ from ros_buildfarm.argument import extract_multiple_remainders
 from ros_buildfarm.common import get_binary_package_versions
 from ros_buildfarm.common import get_distribution_repository_keys
 from ros_buildfarm.common import get_user_id
+from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.templates import create_dockerfile
 
 
@@ -59,6 +60,7 @@ def main(argv=sys.argv[1:]):
     add_argument_dockerfile_dir(parser)
     add_argument_env_vars(parser)
     add_argument_install_packages(parser)
+    add_argument_pixi_dir(parser)
     add_argument_ros_version(parser)
     add_argument_run_abichecker(parser)
     add_argument_require_gpu_support(parser)
@@ -72,6 +74,14 @@ def main(argv=sys.argv[1:]):
     for k, v in remainder_args.items():
         setattr(args, k, v)
 
+    if package_format_mapping.get(args.os_name) == 'conda':
+        # the Pixi files are added after the workspace has been created
+        from ros_buildfarm.scripts.devel.create_devel_task_generator import \
+            create_pixi_task_dockerfile
+        create_pixi_task_dockerfile(args)
+        return
+
+    from apt import Cache
     apt_cache = Cache()
 
     debian_pkg_names = set(['build-essential'])
