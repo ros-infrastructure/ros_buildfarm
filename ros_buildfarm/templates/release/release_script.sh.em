@@ -30,6 +30,7 @@ cd $WORKSPACE
 @(TEMPLATE(
     'devel/devel_script_build.sh.em',
     scripts=source_scripts,
+    python_executable=python_executable,
 ))@
 @[if os.environ.get('TRAVIS') == 'true']@
 echo "travis_fold:end:source-build-workspace"
@@ -62,6 +63,7 @@ mkdir -p $WORKSPACE/binarypkg/source
 @(TEMPLATE(
     'devel/devel_script_build.sh.em',
     scripts=binary_scripts,
+    python_executable=python_executable,
 ))@
 @[if os.environ.get('TRAVIS') == 'true']@
 echo "travis_fold:end:binary-build-workspace"

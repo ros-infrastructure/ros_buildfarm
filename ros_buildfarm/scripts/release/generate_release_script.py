@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import argparse
-import re
 import sys
 
 from ros_buildfarm.argument import add_argument_arch
@@ -29,6 +28,7 @@ from ros_buildfarm.common import get_sourcedeb_job_name
 from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.release_job import configure_release_job
 from ros_buildfarm.templates import expand_template
+from ros_buildfarm.templates import get_hook_template_path
 from ros_buildfarm.templates import Hook
 
 
@@ -68,12 +68,12 @@ def main(argv=sys.argv[1:]):
             self.scripts = []
 
         def beforeFile(self, *args, **kwargs):
-            template_path = kwargs['file'].name
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/release/%s/binarypkg_job.xml.em' % package_format):
                 self.scripts.append('--')
 
         def beforeInclude(self, *args, **kwargs):
-            template_path = kwargs['file'].name
+            template_path = get_hook_template_path(kwargs)
             if template_path.endswith('/snippet/builder_shell.xml.em'):
                 script = kwargs['locals']['script']
                 # reuse existing ros_buildfarm folder if it exists
@@ -152,9 +152,9 @@ def main(argv=sys.argv[1:]):
             'binary_job_name': binary_job_name,
             'source_scripts': source_scripts,
             'binary_scripts': binary_scripts,
-            'package_format': package_format},
+            'package_format': package_format,
+            'python_executable': sys.executable},
         ignore_bangpath=True)
-    value = re.sub(r'(^| )python3 ', r'\1' + sys.executable + ' ', value, flags=re.M)
     print(value)
 
 

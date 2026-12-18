@@ -19,6 +19,7 @@ try:
 except ImportError:
     from io import StringIO
 import os
+from pathlib import PurePath
 import sys
 import time
 import warnings
@@ -129,6 +130,16 @@ class CachingInterpreter(Interpreter):
             CachingInterpreter._CachingScannerDecorator(scanner, cache),
             *args,
             **kwargs)
+
+
+def get_hook_template_path(kwargs):
+    """
+    Get the path of the template passed to an EmPy hook callback.
+
+    The path always uses '/' as the separator, so it can be matched with
+    e.g. ``endswith('/snippet/scm.xml.em')`` on every platform.
+    """
+    return PurePath(kwargs['file'].name).as_posix()
 
 
 def expand_template(
