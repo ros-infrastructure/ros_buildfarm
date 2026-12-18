@@ -443,6 +443,7 @@ parameters = [
         'docker run' +
         ' --rm ' +
         ' --cidfile=$WORKSPACE/docker_build_and_test/docker.cid' +
+        ' --shm-size=1g' +
         ((' -e CCACHE_DIR=/home/buildfarm/.ccache' +
           ' -v $HOME/.ccache:/home/buildfarm/.ccache') if shared_ccache else '') +
         ' -v $WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro' +
