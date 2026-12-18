@@ -243,8 +243,6 @@ def _get_ci_job_config(
         repos_files, repository_names, package_names, package_dependencies,
         underlay_source_jobs, underlay_source_paths, trigger_timer,
         trigger_jobs, is_disabled=False):
-    template_name = 'ci/ci_job.xml.em'
-
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(build_file=build_file)
 
@@ -262,6 +260,34 @@ def _get_ci_job_config(
         distribution_type = 'global'
     ros_version = 1 if distribution_type == 'ros1' else 2
 
+    if build_file.job_type == 'pipeline':
+        if ros_version != 2 or build_file.build_tool != 'colcon':
+            raise JobValidationError(
+                'CI pipeline job template supports ROS 2 (colcon) only; '
+                'ROS 1 distributions are EOL')
+        if os_name == 'ubuntu' and os_code_name == 'bionic':
+            raise JobValidationError(
+                'CI pipeline job template does not support EOL Ubuntu bionic')
+        unsupported_options = (
+            'shared_ccache',
+            'upload_directory',
+            'archive_files',
+            'benchmark_patterns',
+            'show_images',
+            'show_plots',
+        )
+        unsupported = [
+            option for option in unsupported_options
+            if getattr(build_file, option)
+        ]
+        if unsupported:
+            raise JobValidationError(
+                'CI pipeline job template does not yet support: ' +
+                ', '.join(unsupported))
+        template_name = 'ci/ci_pipeline_job.xml.em'
+    else:
+        template_name = 'ci/ci_job.xml.em'
+
     for index in range(len(underlay_source_jobs)):
         assert '$UNDERLAY%d_JOB_SPACE' % (index + 1) in underlay_source_paths
 
@@ -278,6 +304,8 @@ def _get_ci_job_config(
         'ros_buildfarm_repository': get_repository(),
 
         'script_generating_key_files': script_generating_key_files,
+        'repository_urls': build_file.repository_urls,
+        'repository_keys': build_file.repository_keys,
 
         'rosdistro_name': rosdistro_name,
         'os_name': os_name,
@@ -328,6 +356,8 @@ def _get_ci_job_config(
         'shared_ccache': build_file.shared_ccache,
 
         'upload_directory': build_file.upload_directory,
+
+        'pipeline_shared_library': build_file.pipeline_shared_library,
     }
     job_config = expand_template(template_name, job_data)
     return job_config
