@@ -25,6 +25,7 @@ from ros_buildfarm.argument import add_argument_ros_version
 from ros_buildfarm.argument import add_argument_run_abichecker
 from ros_buildfarm.common import conda_platform_mapping
 from ros_buildfarm.common import get_generic_build_dependencies
+from ros_buildfarm.common import get_generic_test_dependencies
 from ros_buildfarm.common import get_packages_in_workspaces
 from ros_buildfarm.scripts.devel.create_devel_task_generator import \
     get_build_and_recursive_run_dependencies
@@ -116,7 +117,9 @@ def main(argv=sys.argv[1:]):
 
     run_and_test_depends = get_dependencies(
         pkgs.values(), 'run and test', get_run_and_test_dependencies)
-    test_names = resolve_names(run_and_test_depends, **context)
+    test_names = get_generic_test_dependencies(
+        args.os_name, args.build_tool)
+    test_names += sorted(resolve_names(run_and_test_depends, **context))
 
     content = get_pixi_toml_content(platform, build_names, test_names)
     os.makedirs(args.pixi_dir, exist_ok=True)

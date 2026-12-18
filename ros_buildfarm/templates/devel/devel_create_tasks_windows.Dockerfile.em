@@ -9,7 +9,14 @@
 # automatic invalidation once every day
 RUN echo "@today_str"
 
+# Pixi needs the Visual C++ runtime
+RUN powershell -NoProfile -Command "irm https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile vc_redist.x64.exe"
+RUN vc_redist.x64.exe /install /quiet /norestart
+
 @(TEMPLATE('snippet/install_pixi_windows.Dockerfile.em'))@
+
+RUN pixi init --channel conda-forge --platform win-64 C:\pixi_ws
+WORKDIR C:\pixi_ws
 
 @# TODO: the Python version is per ROS distro (REP 2000), this is Rolling's
 RUN pixi add python=3.14 git empy pyyaml
@@ -57,7 +64,8 @@ cmd = \
     'pixi run python -u' + \
     ' C:\\ros_buildfarm\\scripts\\devel\\create_devel_task_generator.py' + \
     common_args + \
-    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls)
+    ' --distribution-repository-urls ' + ' '.join(distribution_repository_urls) + \
+    ' --pixi-dir C:\\devel_pixi'
 cmds += [
     cmd +
     ' --dockerfile-dir C:\\docker_build_and_install' +
