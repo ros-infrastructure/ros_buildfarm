@@ -44,6 +44,9 @@ cmds = [
     ' C:\\ros_buildfarm\\scripts\\ci\\create_workspace_task_generator.py' + \
     args + \
     ' --dockerfile-dir C:\\docker_create_workspace' + \
+    ' --build-tool ' + build_tool + \
+    ' --ros-version ' + str(ros_version) + \
+    ' --install-packages ' + ' '.join(install_packages) + \
     ' --repos-file-urls ' + ' '.join('file:///C:/%s' % repos_file for repos_file in repos_file_names) + \
     ' --repository-names ' + ' '.join(repository_names) + \
     ((' --package-names ' + ' '.join(package_names)) if package_names else '') + \

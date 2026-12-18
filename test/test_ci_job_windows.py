@@ -198,6 +198,7 @@ def test_windows_ci_create_tasks_passes_arguments_on():
         'skip_rosdep_keys': [],
         'package_selection_args': ['--packages-up-to', 'rcutils'],
         'env_vars': {},
+        'install_packages': ['colcon-ros-domain-id-coordinator'],
         'build_tool': 'colcon',
         'build_tool_args': None,
         'build_tool_test_args': ['--pytest-args', '-m', 'not xfail'],
@@ -214,9 +215,49 @@ def test_windows_ci_create_tasks_passes_arguments_on():
         create_workspace
     assert ' --custom-rosdep-urls http://example.com/conda.list ' in \
         create_workspace
+    assert ' --install-packages colcon-ros-domain-id-coordinator ' in \
+        create_workspace
     assert create_workspace.endswith(
         ' --package-selection-args --packages-up-to rcutils')
     assert '\\build_task_generator.py ' in build_and_test
     # an argument with spaces stays one argument
     assert build_and_test.endswith(
         ' --build-tool-test-args --pytest-args -m "not xfail""')
+
+
+def test_windows_create_workspace_resolves_into_the_build_image(tmp_path):
+    from ros_buildfarm.scripts.ci import create_workspace_task_generator
+    repos_file = tmp_path / 'ros2.repos'
+    repos_file.write_text('repositories: {}\n')
+    create_workspace_task_generator.main([
+        'rolling', *WINDOWS_TARGET,
+        '--workspace-root', 'C:\\ws',
+        '--dockerfile-dir', str(tmp_path),
+        '--build-tool', 'colcon',
+        '--ros-version', '2',
+        '--install-packages', 'colcon-ros-domain-id-coordinator',
+        '--repos-file-urls', repos_file.as_uri(),
+        '--repository-names',
+        '--custom-rosdep-urls', 'http://example.com/conda.list',
+        '--test-branch', '',
+        '--skip-rosdep-keys',
+        '--package-selection-args', '--packages-up-to', 'rcutils'])
+    lines = (tmp_path / 'Dockerfile').read_text().splitlines()
+
+    assert 'COPY repositories-0.repos C:\\repositories-0.repos' in lines
+    assert 'ADD http://example.com/conda.list ' \
+        'C:/etc/ros/rosdep/sources.list.d/' in lines
+    cmds = [line for line in lines if line.startswith('CMD ')]
+    assert len(cmds) == 1
+    update, create_workspace, create_pixi_files = cmds[0].split(' && ')
+    assert update == 'CMD "pixi run rosdep update'
+    assert '\\create_workspace.py rolling --workspace-root C:\\ws ' \
+        '--repos-file-urls file:///C:/repositories-0.repos ' in create_workspace
+    # the Pixi files go where the build image is built from
+    assert '\\create_ci_pixi_files.py rolling windows ltsc2025 amd64 ' \
+        '--workspace-root C:\\ws --pixi-dir C:\\docker_build_and_test ' \
+        in create_pixi_files
+    assert ' --install-packages colcon-ros-domain-id-coordinator ' in \
+        create_pixi_files
+    assert create_pixi_files.endswith(
+        ' --package-selection-args --packages-up-to rcutils"')
