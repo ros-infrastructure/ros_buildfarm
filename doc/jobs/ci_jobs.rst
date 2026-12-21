@@ -95,6 +95,16 @@ Build and test
 
 This task is identical to `the one used by the devel jobs <devel_jobs.rst#Build-and-test>`_.
 
+When ``tests_require_gpu`` is set in the CI build file, this container gets
+access to all NVIDIA GPUs (``--gpus all``) and to the X server on display
+``:0``.
+The job fails early if the agent has no NVIDIA device.
+The agent therefore needs the NVIDIA driver, the NVIDIA Container Toolkit and,
+for tests that render through X, a running X server on ``:0``.
+Use ``jenkins_job_label`` in the CI build file to run the job only on such
+agents.
+The same applies to scripts generated with ``generate_ci_script.py``.
+
 Known limitations
 ^^^^^^^^^^^^^^^^^
 
