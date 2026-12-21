@@ -16,7 +16,6 @@ import argparse
 import copy
 import os
 import sys
-from urllib.request import urlretrieve
 
 from ros_buildfarm.argument import add_argument_arch
 from ros_buildfarm.argument import add_argument_build_tool
@@ -45,6 +44,7 @@ from ros_buildfarm.argument import extract_multiple_remainders
 from ros_buildfarm.common import get_distribution_repository_keys
 from ros_buildfarm.common import get_user_id
 from ros_buildfarm.templates import create_dockerfile
+from ros_buildfarm.url_utils import download_file
 
 
 def main(argv=sys.argv[1:]):
@@ -90,7 +90,7 @@ def main(argv=sys.argv[1:]):
     repos_file_names = []
     for index, repos_file_url in enumerate(args.repos_file_urls):
         repos_file_name = 'repositories-%d.repos' % (index)
-        urlretrieve(repos_file_url, os.path.join(args.dockerfile_dir, repos_file_name))
+        download_file(repos_file_url, os.path.join(args.dockerfile_dir, repos_file_name))
         repos_file_names.append(repos_file_name)
 
     data = copy.deepcopy(args.__dict__)

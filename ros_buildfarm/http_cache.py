@@ -17,16 +17,8 @@ import hashlib
 from io import BytesIO
 import logging
 import os
-import socket
-import time
-try:
-    from urllib.error import HTTPError
-    from urllib.error import URLError
-    from urllib.request import urlopen
-except ImportError:
-    from urllib2 import HTTPError
-    from urllib2 import URLError
-    from urllib2 import urlopen
+
+from .url_utils import load_url
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +44,7 @@ def _fetch_gzip_url(url, dst_filename):
     if not os.path.exists(dst_dirname):
         os.makedirs(dst_dirname)
     logger.debug('Downloading gz url: %s' % url)
-    gz_str = _load_url(url)
+    gz_str = load_url(url, skip_decode=True)
     gz_stream = BytesIO(gz_str)
     g = GzipFile(fileobj=gz_stream, mode='rb')
     with open(dst_filename, 'wb') as f:
@@ -65,25 +57,4 @@ def _fetch_plain_url(url, dst_filename):
         os.makedirs(dst_dirname)
     logger.debug('Downloading url: %s' % url)
     with open(dst_filename, 'wb') as f:
-        f.write(_load_url(url))
-
-
-def _load_url(url, retry=2, retry_period=1, timeout=10):
-    try:
-        fh = urlopen(url, timeout=timeout)
-    except HTTPError as e:
-        if e.code == 503 and retry:
-            time.sleep(retry_period)
-            return _load_url(
-                url, retry=retry - 1, retry_period=retry_period,
-                timeout=timeout)
-        e.msg += ' (%s)' % url
-        raise
-    except URLError as e:
-        if isinstance(e.reason, socket.timeout) and retry:
-            time.sleep(retry_period)
-            return _load_url(
-                url, retry=retry - 1, retry_period=retry_period,
-                timeout=timeout)
-        raise URLError(str(e) + ' (%s)' % url)
-    return fh.read()
+        f.write(load_url(url, skip_decode=True))
