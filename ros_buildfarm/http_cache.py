@@ -18,6 +18,7 @@ from io import BytesIO
 import logging
 import os
 import socket
+import tempfile
 import time
 try:
     from urllib.error import HTTPError
@@ -55,8 +56,7 @@ def _fetch_gzip_url(url, dst_filename):
     gz_str = _load_url(url)
     gz_stream = BytesIO(gz_str)
     g = GzipFile(fileobj=gz_stream, mode='rb')
-    with open(dst_filename, 'wb') as f:
-        f.write(g.read())
+    _write_atomically(dst_filename, g.read())
 
 
 def _fetch_plain_url(url, dst_filename):
@@ -64,8 +64,19 @@ def _fetch_plain_url(url, dst_filename):
     if not os.path.exists(dst_dirname):
         os.makedirs(dst_dirname)
     logger.debug('Downloading url: %s' % url)
-    with open(dst_filename, 'wb') as f:
-        f.write(_load_url(url))
+    _write_atomically(dst_filename, _load_url(url))
+
+
+def _write_atomically(dst_filename, contents):
+    dst_dirname = os.path.dirname(dst_filename)
+    fd, tmp_filename = tempfile.mkstemp(dir=dst_dirname)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(contents)
+        os.replace(tmp_filename, dst_filename)
+    finally:
+        if os.path.exists(tmp_filename):
+            os.remove(tmp_filename)
 
 
 def _load_url(url, retry=2, retry_period=1, timeout=10):
