@@ -183,7 +183,9 @@ def main(argv=sys.argv[1:]):
                 'python_executable': sys.executable})
         # cmd.exe needs CRLF line endings to find labels reliably
         sys.stdout.flush()
-        sys.stdout.buffer.write((value + '\n').replace('\n', '\r\n').encode())
+        # EmPy 3 replaces sys.stdout with a proxy that has no binary buffer
+        stdout = sys.stdout if hasattr(sys.stdout, 'buffer') else sys.__stdout__
+        stdout.buffer.write((value + '\n').replace('\n', '\r\n').encode())
         return
 
     value = expand_template(
