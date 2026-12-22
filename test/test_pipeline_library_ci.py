@@ -53,7 +53,7 @@ def _assert_cps_safe(text: str) -> None:
 
 def test_library_src_scope():
     src_files = sorted(p.name for p in SRC_DIR.glob('*.groovy'))
-    assert src_files == ['AgentHealthCheck.groovy']
+    assert src_files == ['AgentHealthCheck.groovy', 'CiCommandBuilder.groovy']
 
 
 def test_agent_health_check_contract():
@@ -70,5 +70,38 @@ def test_agent_health_check_contract():
         'computer.setTemporarilyOffline(true, diskSpace)',
         'new UserCause(null, "\'docker run\' failed")',
         'job.scheduleBuild2(1, actions as Action[])',
+    ):
+        assert token in src
+
+
+def test_ci_command_builder_contract():
+    src = (SRC_DIR / 'CiCommandBuilder.groovy').read_text(encoding='utf-8')
+    _assert_balanced_groovy(src)
+    _assert_cps_safe(src)
+    for token in (
+        'package org.ros.buildfarm',
+        'class CiCommandBuilder implements Serializable',
+        'static void validateConfig(Map cfg)',
+        'static String buildDockerInfoScript()',
+        'static String buildDockerCheckScript(Map cfg)',
+        'static String buildBootstrapScript(Map cfg)',
+        'static String buildTaskGenerationScript(Map cfg)',
+        'static String buildCreateWorkspaceScript(Map cfg)',
+        'static String buildBuildAndInstallScript(Map cfg)',
+        'static String buildBuildAndTestScript(Map cfg)',
+        'static String buildCompressInstallSpaceScript(Map cfg)',
+        'static String buildCleanupWorkspaceScript()',
+        'static String archivePattern(Map cfg)',
+        'static String warningsPattern()',
+        'private static String buildDockerStageScript(',
+        "--build-tool 'colcon'",
+        '--ros-version 2',
+        'scripts/ci/run_ci_job.py',
+        'scripts/ci/create_workspace_archive.py',
+        'scripts/subprocess_reaper.py',
+        'scripts/misc/docker_pull_baseimage.py',
+        'ws/log/build_*/*/stdout_stderr.log',
+        'ros2-${cfg.rosdistroName}-linux-${cfg.osCodeName}-${cfg.arch}-ci',
+        '${prefix}.tar.bz2,${prefix}-CHECKSUM',
     ):
         assert token in src
