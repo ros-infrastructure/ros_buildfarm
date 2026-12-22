@@ -219,11 +219,13 @@ def main(argv=sys.argv[1:]):
 
 
 def create_pixi_task_dockerfile(args):
-    # the dependencies are already resolved and locked in the Pixi files
-    for name in ('pixi.toml', 'pixi.lock'):
-        shutil.copyfile(
-            os.path.join(args.pixi_dir, name),
-            os.path.join(args.dockerfile_dir, name))
+    # the dependencies are already resolved and locked in the Pixi files,
+    # which CI jobs write into the Dockerfile directory later
+    if args.pixi_dir:
+        for name in ('pixi.toml', 'pixi.lock'):
+            shutil.copyfile(
+                os.path.join(args.pixi_dir, name),
+                os.path.join(args.dockerfile_dir, name))
 
     # the retry wrapper for 'pixi install', copied in text mode so that cmd
     # gets the line endings of the platform

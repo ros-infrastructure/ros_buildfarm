@@ -21,10 +21,12 @@ from ros_buildfarm.common import get_ci_job_name
 from ros_buildfarm.common import get_ci_view_name
 from ros_buildfarm.common import get_default_node_label
 from ros_buildfarm.common import get_node_label
+from ros_buildfarm.common import get_os_template_suffix
 from ros_buildfarm.common \
     import get_repositories_and_script_generating_key_files
 from ros_buildfarm.common import get_xunit_publisher_types_and_patterns
 from ros_buildfarm.common import JobValidationError
+from ros_buildfarm.common import package_format_mapping
 from ros_buildfarm.common import write_groovy_script_and_configs
 from ros_buildfarm.config import get_ci_build_files
 from ros_buildfarm.config import get_global_ci_build_files
@@ -113,7 +115,7 @@ def _configure_ci_jobs(
                 print("Configuration for job '%s'" % job_name)
                 job_configs[job_name] = job_config
         except JobValidationError as e:
-            print(e.message, file=sys.stderr)
+            print(e, file=sys.stderr)
 
     groovy_data['expected_num_jobs'] = len(job_configs)
     groovy_data['job_prefixes_and_names'] = {}
@@ -197,6 +199,12 @@ def configure_ci_job(
     underlay_source_paths = (underlay_source_paths or []) + \
         ['$UNDERLAY%d_JOB_SPACE' % (index + 1) for index in range(len(underlay_source_jobs))]
 
+    if package_format_mapping.get(os_name) == 'conda' and \
+            (underlay_source_paths or not build_file.single_stage):
+        raise JobValidationError(
+            "CI jobs for '%s' need 'single_stage: true' and don't support "
+            'underlays yet' % os_name)
+
     trigger_jobs = [
         get_ci_job_name(
             rosdistro_name, os_name, os_code_name, arch, trigger_job)
@@ -244,7 +252,7 @@ def _get_ci_job_config(
         repos_files, repository_names, package_names, package_dependencies,
         underlay_source_jobs, underlay_source_paths, trigger_timer,
         trigger_jobs, is_disabled=False):
-    template_name = 'ci/ci_job.xml.em'
+    template_name = 'ci/ci_job%s.xml.em' % get_os_template_suffix(os_name)
 
     repository_args, script_generating_key_files = \
         get_repositories_and_script_generating_key_files(build_file=build_file)
@@ -272,7 +280,8 @@ def _get_ci_job_config(
         'node_label': get_node_label(
             build_file.jenkins_job_label,
             get_default_node_label('%s_%s' % (
-                rosdistro_name or 'global', 'ci'))),
+                rosdistro_name or 'global', 'ci'),
+                os_name=os_name)),
 
         'disabled': is_disabled,
 
@@ -319,9 +328,11 @@ def _get_ci_job_config(
         'project_authorization_xml': build_file.project_authorization_xml,
 
         # only Ubuntu Focal has a new enough pytest version which generates
-        # JUnit compliant result files
+        # JUnit compliant result files, as does the pytest from conda-forge
         'xunit_publisher_types': get_xunit_publisher_types_and_patterns(
-            ros_version, os_name == 'ubuntu' and os_code_name != 'bionic'),
+            ros_version,
+            (os_name == 'ubuntu' and os_code_name != 'bionic') or
+            package_format_mapping.get(os_name) == 'conda'),
 
         'benchmark_patterns': build_file.benchmark_patterns,
         'benchmark_schema': build_file.benchmark_schema,
