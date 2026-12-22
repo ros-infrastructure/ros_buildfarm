@@ -618,8 +618,8 @@ def get_node_label(config_job_label, default_label=None):
     return default_label
 
 
-def get_default_node_label(additional_label=None):
-    label = 'buildagent'
+def get_default_node_label(additional_label=None, os_name=None):
+    label = 'windows' if os_name == 'windows' else 'buildagent'
     if additional_label:
         label += ' || ' + additional_label
     return label
