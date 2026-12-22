@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
+
 import pytest
 from ros_buildfarm.templates import expand_template
 
@@ -33,12 +35,21 @@ def test_devel_task_windows(testing, environment, script):
     })
     lines = content.splitlines()
 
-    # both Pixi files are copied and installed without solving again
+    # both Pixi files are copied and installed through the retry wrapper,
+    # which never solves again
     assert 'COPY pixi.toml pixi.lock C:\\pixi_ws\\' in lines
+    assert 'COPY pixi.bat C:\\wrapper_scripts\\' in lines
     installs = [line for line in lines if ' install ' in line]
     assert len(installs) == 1
-    assert installs[0].endswith(' --frozen -e ' + environment)
+    assert installs[0].startswith('RUN C:\\wrapper_scripts\\pixi.bat install ')
+    assert installs[0].endswith(' -e ' + environment)
     assert 'pixi add' not in content
+    wrapper = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)),
+        'ros_buildfarm', 'wrapper', 'pixi.bat')
+    with open(wrapper, 'r') as h:
+        calls = [line for line in h.read().splitlines() if 'pixi.exe ' in line]
+    assert calls and all(' --frozen ' in line for line in calls)
 
     # the build script runs in the environment that was installed
     cmds = [line for line in lines if line.startswith('CMD ')]

@@ -13,12 +13,14 @@
 # limitations under the License.
 
 import functools
+import re
 import sys
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
 import pytest
 from ros_buildfarm.config.source_build_file import SourceBuildFile
+from ros_buildfarm.templates import get_wrapper_scripts
 
 
 def _sample_data(os_name, os_code_name, arch):
@@ -88,6 +90,26 @@ def test_windows_devel_job_runs_checked_batch_steps():
     assert unchecked == []
 
 
+def test_windows_devel_job_clones_ros_buildfarm_with_git_wrapper():
+    builders = _render_devel_job('windows', 'ltsc2025', 'amd64').find('builders')
+    commands = [command.text for command in builders.iter('command')]
+    embed = next(c for c in commands if 'Embed wrapper scripts' in c)
+    clone = next(c for c in commands if 'Clone ros_buildfarm' in c)
+    assert commands.index(embed) < commands.index(clone)
+
+    # undoing the cmd escaping of the echo lines gives back the wrapper script
+    echoed = [
+        re.sub(r'\^(.)', r'\1', line[len('echo('):]).replace('%%', '%')
+        for line in embed.splitlines() if line.startswith('echo(')]
+    assert ') > wrapper_scripts\\git.py || exit /b 1' in embed.splitlines()
+    assert echoed == get_wrapper_scripts()['git.py'].splitlines()
+
+    clone_lines = [line for line in clone.splitlines() if ' clone ' in line]
+    assert clone_lines and all(
+        line.startswith('python -u wrapper_scripts\\git.py clone ')
+        for line in clone_lines)
+
+
 def test_ubuntu_devel_job_keeps_shell_steps():
     builders = _render_devel_job('ubuntu', 'resolute', 'amd64').find('builders')
     assert builders.findall('hudson.tasks.BatchFile') == []
@@ -122,6 +144,7 @@ def test_windows_devel_script(monkeypatch, capsysbinary):
     labels = [line for line in lines if line.startswith(':build_step_')]
     assert calls and len(calls) == len(labels)
     assert 'set "build_tool_args=--foo"' in lines
+    assert ') > wrapper_scripts\\git.py || exit /b 1' in lines
     assert not [line for line in lines if line.startswith('python ')]
     assert any(
         line.startswith('"%s" -u ' % sys.executable) for line in lines)
