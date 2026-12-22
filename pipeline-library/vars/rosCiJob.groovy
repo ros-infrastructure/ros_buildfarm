@@ -89,6 +89,30 @@ def call(Map cfg = [:]) {
                     sh(label: 'Prepare Workspace', script: CiCommandBuilder.buildBootstrapScript(cfg))
                   }
                 }
+                List underlaySourceJobs = CiCommandBuilder.resolveUnderlaySourceJobs(cfg)
+                if (!underlaySourceJobs.isEmpty()) {
+                  stage('Prepare Underlay') {
+                    sh(
+                      label: 'Clean Underlay Directories',
+                      script: CiCommandBuilder.buildCleanUnderlayDirsScript(cfg),
+                    )
+                    for (int i = 0; i < underlaySourceJobs.size(); i++) {
+                      int idx = i + 1
+                      String underlayJob = underlaySourceJobs[i] as String
+                      copyArtifacts(
+                        projectName: underlayJob,
+                        filter: '*.tar.bz2',
+                        target: "underlay${idx}",
+                        selector: lastSuccessful(),
+                        fingerprintArtifacts: true,
+                      )
+                    }
+                    sh(
+                      label: 'Extract Underlay Archives',
+                      script: CiCommandBuilder.buildExtractUnderlayScript(cfg),
+                    )
+                  }
+                }
                 stage('Generate CI Tasks') {
                   sh(label: 'Generate CI Tasks', script: CiCommandBuilder.buildTaskGenerationScript(cfg))
                 }

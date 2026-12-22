@@ -58,6 +58,52 @@ class CiCommandBuilder implements Serializable {
       throw new IllegalArgumentException("Unsupported buildTool: ${cfg.buildTool} (colcon only)")
     }
     validatedEnvVars(cfg)
+    List<String> underlayJobs = resolveUnderlaySourceJobs(cfg)
+    List<String> underlayPaths = resolveUnderlaySourcePaths(cfg)
+    for (int i = 0; i < underlayJobs.size(); i++) {
+      String jobName = underlayJobs[i]
+      if (!jobName.matches('^[A-Za-z0-9_./-]+$')) {
+        throw new IllegalArgumentException("Invalid underlaySourceJobs entry: ${jobName}")
+      }
+    }
+    for (int i = 0; i < underlayPaths.size(); i++) {
+      String path = underlayPaths[i]
+      if (!path.matches('^(\\$UNDERLAY[0-9]+_JOB_SPACE|/[A-Za-z0-9_./-]+)$')) {
+        throw new IllegalArgumentException("Invalid underlaySourcePaths entry: ${path}")
+      }
+    }
+    for (int i = 0; i < underlayJobs.size(); i++) {
+      String expected = '$UNDERLAY' + (i + 1) + '_JOB_SPACE'
+      if (!underlayPaths.contains(expected)) {
+        throw new IllegalArgumentException("underlaySourcePaths missing ${expected}")
+      }
+    }
+  }
+
+  static List<String> resolveUnderlaySourceJobs(Map cfg) {
+    List raw = (List) (cfg.underlaySourceJobs ?: [])
+    List<String> result = []
+    for (int i = 0; i < raw.size(); i++) {
+      result.add((raw[i] ?: '') as String)
+    }
+    return result
+  }
+
+  static List<String> resolveUnderlaySourcePaths(Map cfg) {
+    List raw = (List) (cfg.underlaySourcePaths ?: [])
+    if (!raw.isEmpty()) {
+      List<String> result = []
+      for (int i = 0; i < raw.size(); i++) {
+        result.add((raw[i] ?: '') as String)
+      }
+      return result
+    }
+    List<String> jobs = resolveUnderlaySourceJobs(cfg)
+    List<String> derived = []
+    for (int i = 0; i < jobs.size(); i++) {
+      derived.add('$UNDERLAY' + (i + 1) + '_JOB_SPACE')
+    }
+    return derived
   }
 
   static String resolveBaseImage(Map cfg) {
@@ -125,6 +171,30 @@ class CiCommandBuilder implements Serializable {
     ].join('\n')
   }
 
+  static String buildCleanUnderlayDirsScript(Map cfg) {
+    List<String> jobs = resolveUnderlaySourceJobs(cfg)
+    List<String> lines = ['set -e']
+    for (int i = 0; i < jobs.size(); i++) {
+      int idx = i + 1
+      lines.add('rm -fr "$WORKSPACE/underlay' + idx + '"')
+      lines.add('mkdir -p "$WORKSPACE/underlay' + idx + '"')
+    }
+    return lines.join('\n')
+  }
+
+  static String buildExtractUnderlayScript(Map cfg) {
+    List<String> jobs = resolveUnderlaySourceJobs(cfg)
+    List<String> lines = []
+    for (int i = 0; i < jobs.size(); i++) {
+      int idx = i + 1
+      lines.add('tar -xjf "$WORKSPACE/underlay' + idx + '/"*.tar.bz2 -C "$WORKSPACE/underlay' + idx + '"')
+    }
+    return [
+      'set -e',
+      section('Prepare package underlay', lines as String[]),
+    ].join('\n')
+  }
+
   static String buildTaskGenerationScript(Map cfg) {
     String rosdistro = cfg.rosdistroName as String
     String osName = cfg.osName as String
@@ -164,7 +234,7 @@ class CiCommandBuilder implements Serializable {
       '--test-branch "$test_branch"',
       skipRosdepArgs,
       '--install-packages $install_packages',
-      '--workspace-mount-point /tmp/ws',
+      buildWorkspaceMountPointArg(cfg),
       '$single_stage_arg',
       '--package-selection-args $package_selection_args',
       '--build-tool-args $build_tool_args',
@@ -206,12 +276,14 @@ class CiCommandBuilder implements Serializable {
   }
 
   static String buildCreateWorkspaceScript(Map cfg) {
+    List<String> preRunLines = ['rm -fr "$WORKSPACE/ws/src"', 'mkdir -p "$WORKSPACE/ws/src"']
+    preRunLines.addAll(buildUnderlayMkdirLines(cfg))
     return buildDockerStageScript(
       cfg,
       'docker_create_workspace',
       'ci_create_workspace',
       'create workspace',
-      ['rm -fr "$WORKSPACE/ws/src"', 'mkdir -p "$WORKSPACE/ws/src"'],
+      preRunLines,
       [
         section(
           'Copy dependency list',
@@ -295,12 +367,13 @@ class CiCommandBuilder implements Serializable {
     String arch = cfg.arch as String
     String imageTag = '$DOCKER_IMAGE_PREFIX.' + imageSuffix + '.' + rosdistro
     List<String> runLines = []
+    runLines.addAll(buildUnderlayExportLines(cfg))
     runLines.addAll(preRunLines)
     runLines.add('export PODMAN_USERNS=keep-id')
     runLines.add(
       'docker run --rm --cidfile="$WORKSPACE/' + subdir + '/docker.cid"' +
-      ' -v "$WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro"' +
-      ' -v "$WORKSPACE/ws:/tmp/ws"' +
+      ' -v "$WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro" ' +
+      buildWorkspaceVolumeArgs(cfg) +
       ' "' + imageTag + '"'
     )
     runLines.add('cd "$WORKSPACE"')
@@ -344,6 +417,47 @@ class CiCommandBuilder implements Serializable {
       parts.add("--custom-rosdep-urls ${quotedCustom.join(' ')}")
     }
     return parts.join(' ')
+  }
+
+  private static String buildWorkspaceMountPointArg(Map cfg) {
+    List<String> paths = resolveUnderlaySourcePaths(cfg)
+    List<String> mounts = ['/tmp/ws']
+    for (int i = 0; i < paths.size(); i++) {
+      mounts.add('/tmp/ws' + (i + 2))
+    }
+    return '--workspace-mount-point ' + mounts.join(' ')
+  }
+
+  private static List<String> buildUnderlayExportLines(Map cfg) {
+    List<String> jobs = resolveUnderlaySourceJobs(cfg)
+    List<String> lines = []
+    for (int i = 0; i < jobs.size(); i++) {
+      int idx = i + 1
+      lines.add('export UNDERLAY' + idx + '_JOB_SPACE="$WORKSPACE/underlay' + idx + '/ros2-linux"')
+    }
+    return lines
+  }
+
+  private static List<String> buildUnderlayMkdirLines(Map cfg) {
+    List<String> paths = resolveUnderlaySourcePaths(cfg)
+    List<String> lines = []
+    for (int i = 0; i < paths.size(); i++) {
+      lines.add('mkdir -p "' + paths[i] + '"')
+    }
+    return lines
+  }
+
+  private static String buildWorkspaceVolumeArgs(Map cfg) {
+    List<String> paths = resolveUnderlaySourcePaths(cfg)
+    List<String> args = []
+    for (int i = 0; i < paths.size(); i++) {
+      int idx = i + 1
+      String wsSuffix = idx > 1 ? String.valueOf(idx) : ''
+      args.add('-v "' + paths[i] + ':/tmp/ws' + wsSuffix + '/install_isolated:ro"')
+    }
+    String mainSuffix = paths.isEmpty() ? '' : String.valueOf(paths.size() + 1)
+    args.add('-v "$WORKSPACE/ws:/tmp/ws' + mainSuffix + '"')
+    return args.join(' ')
   }
 
   private static List<String> validatedEnvVars(Map cfg) {

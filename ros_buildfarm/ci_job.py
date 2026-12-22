@@ -269,7 +269,6 @@ def _get_ci_job_config(
             raise JobValidationError(
                 'CI pipeline job template does not support EOL Ubuntu bionic')
         unsupported_options = (
-            'underlay_from_ci_jobs',
             'shared_ccache',
             'upload_directory',
             'archive_files',
@@ -281,8 +280,6 @@ def _get_ci_job_config(
             option for option in unsupported_options
             if getattr(build_file, option)
         ]
-        if underlay_source_jobs and 'underlay_from_ci_jobs' not in unsupported:
-            unsupported.insert(0, 'underlay_from_ci_jobs')
         if unsupported:
             raise JobValidationError(
                 'CI pipeline job template does not yet support: ' +

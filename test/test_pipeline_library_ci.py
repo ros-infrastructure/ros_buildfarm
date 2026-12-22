@@ -95,6 +95,10 @@ def test_ci_command_builder_contract():
         'static String buildDockerInfoScript()',
         'static String buildDockerCheckScript(Map cfg)',
         'static String buildBootstrapScript(Map cfg)',
+        'static String buildCleanUnderlayDirsScript(Map cfg)',
+        'static String buildExtractUnderlayScript(Map cfg)',
+        'static List<String> resolveUnderlaySourceJobs(Map cfg)',
+        'static List<String> resolveUnderlaySourcePaths(Map cfg)',
         'static String buildTaskGenerationScript(Map cfg)',
         'static String buildCreateWorkspaceScript(Map cfg)',
         'static String buildBuildAndInstallScript(Map cfg)',
@@ -134,6 +138,10 @@ def test_ros_ci_job_entrypoint_contract():
         'withEnv(paramEnv)',
         "stage('Check Agent Health')",
         "stage('Prepare Workspace')",
+        "stage('Prepare Underlay')",
+        'copyArtifacts(',
+        'selector: lastSuccessful()',
+        'fingerprintArtifacts: true',
         "stage('Generate CI Tasks')",
         "stage('Create Workspace')",
         "stage('Build and Install')",
@@ -334,16 +342,12 @@ def test_ci_freestyle_default_and_pipeline_validation_guards(monkeypatch):
     fs_xml = _render_ci_job(monkeypatch, fs_bf)
     assert ElementTree.fromstring(fs_xml).tag == 'project'
 
-    for opt, val in (
-        ('shared_ccache', True),
-        ('underlay_from_ci_jobs', ['nightly-release']),
-    ):
-        bf = CIBuildFile(
-            'unsupported',
-            _sample_ci_build_data(job_type='pipeline', **{opt: val}),
-        )
-        with pytest.raises(JobValidationError, match=opt):
-            _render_ci_job(monkeypatch, bf)
+    bf = CIBuildFile(
+        'unsupported',
+        _sample_ci_build_data(job_type='pipeline', shared_ccache=True),
+    )
+    with pytest.raises(JobValidationError, match='shared_ccache'):
+        _render_ci_job(monkeypatch, bf)
 
     ros1_bf = CIBuildFile('noetic-ci', _sample_ci_build_data(job_type='pipeline'))
     with pytest.raises(JobValidationError, match='ROS 2'):
@@ -358,3 +362,44 @@ def test_ci_freestyle_default_and_pipeline_validation_guards(monkeypatch):
     )
     with pytest.raises(JobValidationError, match='bionic'):
         _render_ci_job(monkeypatch, bionic_bf, os_code_name='bionic')
+
+
+def test_ci_pipeline_job_template_supports_underlay_and_reverse_trigger(
+        monkeypatch):
+    bf = CIBuildFile(
+        'nightly-cross-vendor-cyclonedds-fastrtps',
+        _sample_ci_build_data(
+            job_type='pipeline',
+            pipeline_shared_library='ros-buildfarm',
+            jenkins_job_schedule=None,
+            jenkins_job_upstream_triggers=['nightly-release'],
+            underlay_from_ci_jobs=['nightly-release'],
+            single_stage=True,
+        ),
+    )
+    underlay_jobs = ['Rci__nightly-release_ubuntu_resolute_amd64']
+    underlay_paths = ['$UNDERLAY1_JOB_SPACE']
+    trigger_jobs = ['Rci__nightly-release_ubuntu_resolute_amd64']
+    xml_str = _render_ci_job(
+        monkeypatch,
+        bf,
+        underlay_jobs=underlay_jobs,
+        underlay_paths=underlay_paths,
+        trigger_jobs=trigger_jobs,
+    )
+    root = ElementTree.fromstring(xml_str)
+    assert root.tag == 'flow-definition'
+    assert root.findtext(
+        './properties/org.jenkinsci.plugins.workflow.job.properties.'
+        'PipelineTriggersJobProperty/triggers/'
+        'jenkins.triggers.ReverseBuildTrigger/upstreamProjects'
+    ) == 'Rci__nightly-release_ubuntu_resolute_amd64'
+    script = root.findtext('./definition/script')
+    assert "@Library('ros-buildfarm') _" in script
+    assert "rosdistroName: 'rolling'" in script
+    assert 'singleStage: true' in script
+    assert (
+        "underlaySourceJobs: ['Rci__nightly-release_ubuntu_resolute_amd64']"
+        in script
+    )
+    assert "underlaySourcePaths: ['$UNDERLAY1_JOB_SPACE']" in script
