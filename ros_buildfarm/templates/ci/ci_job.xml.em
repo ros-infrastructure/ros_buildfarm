@@ -179,6 +179,29 @@ parameters = [
     ]),
 ))@
 @[end if]@
+@[if previous_build_artifacts]@
+@(SNIPPET(
+    'builder_shell',
+    script='\n'.join([
+        'echo "# BEGIN SECTION: Prepare previous build artifacts"',
+        'rm -fr $WORKSPACE/previous_artifacts',
+        'mkdir -p $WORKSPACE/previous_artifacts',
+    ]),
+))@
+@(SNIPPET(
+    'copy_artifacts',
+    artifacts=previous_build_artifacts,
+    project=job_name,
+    target_directory='$WORKSPACE/previous_artifacts',
+    optional=True,
+))@
+@(SNIPPET(
+    'builder_shell',
+    script='\n'.join([
+        'echo "# END SECTION"',
+    ]),
+))@
+@[end if]@
 @(SNIPPET(
     'builder_shell',
     script='\n'.join([
@@ -445,6 +468,10 @@ parameters = [
         ' --cidfile=$WORKSPACE/docker_build_and_test/docker.cid' +
         ((' -e CCACHE_DIR=/home/buildfarm/.ccache' +
           ' -v $HOME/.ccache:/home/buildfarm/.ccache') if shared_ccache else '') +
+        ((' -e BUILD_NUMBER' +
+          ' -e PREVIOUS_ARTIFACTS_DIR=/tmp/previous_artifacts' +
+          ' -v $WORKSPACE/previous_artifacts:/tmp/previous_artifacts:ro')
+         if previous_build_artifacts else '') +
         ' -v $WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro' +
         ''.join([
             ' -v %s:/tmp/ws%s/install_isolated:ro' % (space, i if i > 1 else '')
