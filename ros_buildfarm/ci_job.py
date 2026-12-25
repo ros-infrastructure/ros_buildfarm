@@ -221,7 +221,8 @@ def configure_ci_job(
         underlay_source_jobs,
         underlay_source_paths,
         trigger_timer, trigger_jobs,
-        is_disabled=is_disabled)
+        is_disabled=is_disabled,
+        job_name=job_name)
     # jenkinsapi.jenkins.Jenkins evaluates to false if job count is zero
     if isinstance(jenkins, object) and jenkins is not False:
         from ros_buildfarm.jenkins import configure_job
@@ -242,7 +243,7 @@ def _get_ci_job_config(
         os_code_name, arch,
         repos_files, repository_names, package_names, package_dependencies,
         underlay_source_jobs, underlay_source_paths, trigger_timer,
-        trigger_jobs, is_disabled=False):
+        trigger_jobs, is_disabled=False, job_name=None):
     template_name = 'ci/ci_job.xml.em'
 
     repository_args, script_generating_key_files = \
@@ -309,7 +310,9 @@ def _get_ci_job_config(
         'trigger_timer': trigger_timer,
         'trigger_jobs': trigger_jobs,
 
+        'job_name': job_name,
         'archive_files': build_file.archive_files,
+        'previous_build_artifacts': build_file.previous_build_artifacts,
 
         'show_images': build_file.show_images,
         'show_plots': build_file.show_plots,

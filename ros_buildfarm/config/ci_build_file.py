@@ -116,6 +116,13 @@ class CIBuildFile(BuildFile):
             assert isinstance(self.archive_files, list)
             assert all(isinstance(path, str) for path in self.archive_files)
 
+        self.previous_build_artifacts = []
+        if 'previous_build_artifacts' in data:
+            self.previous_build_artifacts = data['previous_build_artifacts']
+            assert isinstance(self.previous_build_artifacts, list)
+            assert all(
+                isinstance(path, str) for path in self.previous_build_artifacts)
+
         self.show_images = {}
         if 'show_images' in data:
             self.show_images = data['show_images']
