@@ -244,10 +244,14 @@ if pull_request:
     ] if shared_ccache else []) + [
         '# If using Podman, change the user namespace to preserve UID. No effect if using Docker.',
         'export PODMAN_USERNS=keep-id',
+        '# Use a separate network per executor to prevent ROS discovery between concurrent jobs on the same host.',
+        '# The network is reused by later builds and may already exist, therefore it is never removed.',
+        'docker network create isolated_network_${EXECUTOR_NUMBER:-0} || true',
         'docker run' +
         (' --env=DISPLAY=:0.0 --env=QT_X11_NO_MITSHM=1 --volume=/tmp/.X11-unix:/tmp/.X11-unix:rw  --gpus all' if require_gpu_support else '') +
         ' --rm ' +
         ' --cidfile=$WORKSPACE/docker_build_and_test/docker.cid' +
+        ' --network=isolated_network_${EXECUTOR_NUMBER:-0}' +
         ' -e=TRAVIS=$TRAVIS' +
         ' -v $WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro' +
         ' -v $WORKSPACE/ws:/tmp/ws' +

@@ -440,9 +440,13 @@ parameters = [
         'mkdir -p $WORKSPACE/ws/test_results',
         '# If using Podman, change the user namespace to preserve UID. No effect if using Docker.',
         'export PODMAN_USERNS=keep-id',
+        '# Use a separate network per executor to prevent ROS discovery between concurrent jobs on the same host.',
+        '# The network is reused by later builds and may already exist, therefore it is never removed.',
+        'docker network create isolated_network_${EXECUTOR_NUMBER:-0} || true',
         'docker run' +
         ' --rm ' +
         ' --cidfile=$WORKSPACE/docker_build_and_test/docker.cid' +
+        ' --network=isolated_network_${EXECUTOR_NUMBER:-0}' +
         ((' -e CCACHE_DIR=/home/buildfarm/.ccache' +
           ' -v $HOME/.ccache:/home/buildfarm/.ccache') if shared_ccache else '') +
         ' -v $WORKSPACE/ros_buildfarm:/tmp/ros_buildfarm:ro' +
